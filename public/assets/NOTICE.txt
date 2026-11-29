@@ -1,0 +1,11 @@
+Original Flock Frenzy illustrations, scene geometry, instrument tones and UI art created for this project. Original artwork is dedicated to the public domain under CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Fonts retain their own licenses.
+Lilita One — Juan Montoreano. SIL Open Font License 1.1. See lilita-license.txt.
+Barlow — Jeremy Tribby. SIL Open Font License 1.1. See barlow-license.txt.
+Font sources https://github.com/google/fonts/tree/main/ofl/lilitaone and https://github.com/google/fonts/tree/main/ofl/barlow.
+
+Short Plingy Loop by Fupi · CC0. Bundled file: short-plingy-loop.wav (PCM export of plimplom_0.ogg with 5 ms endpoint ramps).
+Listing: https://opengameart.org/content/short-plingy-loop
+Source audio: https://opengameart.org/sites/default/files/plimplom_0.ogg
+License: https://creativecommons.org/publicdomain/zero/1.0/
+
+Hayloft Hop and Last Kernel. Original instrumental compositions and synthesis by the Flock Frenzy project, dedicated to CC0 1.0. Source: scripts/compose.py. Hayloft Hop is a 126 BPM swung plucked-string dance. Last Kernel is a 170 BPM minor-key bell ostinato with a two-beat entrance.

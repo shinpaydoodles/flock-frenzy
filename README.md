@@ -1,0 +1,96 @@
+# Flock Frenzy
+
+Flock Frenzy is a three-round farm arcade for **2–6 people sharing one screen**. Race an egg balanced on a spoon, count chickens in a moving parade, or paddle a canoe in sync with a teammate. Play with a camera, one key per person, or numbered touch pads on a phone or tablet.
+
+**[Play the latest public test build](https://test-flock-frenzy.vercel.app)** · [Run it locally](#run-it-locally) · [Game catalog](#game-catalog)
+
+![The illustrated Flock Frenzy title screen with the Play button](docs/screenshots/title.png)
+
+## Your first match
+
+1. Press **Play**, choose the player count, then select **Camera** or **Touch / keys**. On the public test build, the one-seat picker also lets you practice a specific game with simulated teammates.
+2. Open **Ready Check** for a randomized match. To play a single round, open **Game Lineup**, select a card, and choose **Play this game**. Doubles need four players and trios need six.
+3. Register in numbered seat order and elect a host. Each player casts a ballot by tapping a candidate, using their assigned key, or nodding when their candidate is highlighted. Confirm the choice a second time. A tied vote gets one runoff.
+4. Follow the prompt for your current game and role. Once everyone is ready, the host or someone at the device can select **Start round**. Play begins after the three-beat countdown.
+
+![Lobby showing player counts and the camera and touch control choices](docs/screenshots/lobby.png)
+
+## Controls and camera setup
+
+| Input | How to play |
+| --- | --- |
+| Keyboard | Players 1–6 use **A, S, D, J, K, L** by default. Remap keys and name each seat in Settings. |
+| Touch | Tap your seat’s pad or interact with the game field. Turn a phone sideways for more space. |
+| Camera | Face the screen in numbered lanes. Rice Peck uses a head dip and lift. Flap games use a raised wing. An Egg Toss catcher steers by leaning. You can rest after completing practice. |
+| Host cursor | In menus, the elected host can extend their index and middle fingers on either hand, point at a button, and dwell for about 750 ms. Lowering the hand cancels a pending click. |
+
+Camera inference runs on the device. Open the game over HTTPS or desktop localhost and allow camera access. If capture fails, choose **Use touch / keys**. For a laptop and HDMI TV, mirror or extend the display, then use **Present to TV** or **Maximize**. The laptop supplies the camera and keyboard.
+
+## Match formats and scoring
+
+| Players | Three-round schedule |
+| --- | --- |
+| 2, 3 or 5 | Three different individual games |
+| 4 | Two individual games, then P1/P2 versus P3/P4 in doubles |
+| 6 | Two individual games, then P1–P3 versus P4–P6 in trios |
+
+Each format has a shuffled pool. Camera and touch use the same draw, and playing a standalone round preserves the random match history. Individual placement points run from 10 for first to 0 for last, with evenly spaced awards between them. In a team finale, each winning teammate earns 10.
+
+**Golden Grain** settles ties within the current round. Only the players tied for a placement compete, or both original teams if a finale is drawn. Wait for the gold cue, then peck, tap, or press. An early strike forfeits that cue. After three cues, valid hits decide the order, followed by total reaction time. Any remaining tie gets one final cue. An exact tie then shares the available points.
+
+At the final scoreboard, choose **Continue with scores** to carry points into another match, **New match · reset scores** for a fresh tally, or **Back to lobby** to return to setup. Standalone scores stay separate from the running match total.
+
+## Game catalog
+
+| Game | Play window | Touch and keyboard | Camera |
+|---|---|---|---|
+| Rice Peck | 25 s | Tap a grain or press at the scanning beak. Release to rearm. | Lean to aim and dip through a grain. Return to neutral. |
+| Egg on a Spoon | 40 s maximum | Tap to advance. Rest to reduce wobble. | Flap once per step. |
+| Cloud Courier | 30 s, 12 hoops | Tap to lift and coast down. | Flap to lift. |
+| Chicken Census | 3 parades, 7 s to answer each | Count chickens, then tap once per chicken after the door closes. | Flap during the answer window. |
+| Greedy Gull | 5 baskets, shared dives at 2.5–6 s | Tap once to bank the current pile. | Flap to bank. |
+| Photo Flock | 5 shutters, 3 s per pose + 1 s reveal | Lock the scanning pose, press again to change, or use the seat selector. | Copy the mirrored example. Hold it into the shutter window. |
+| Egg Toss Doubles | 8 turns of 4.5 s | Thrower taps to launch. Catcher drags the nest or holds the key to lock its sweep. Swap after turn 4. | Flap to throw, lean to catch. |
+| Coop Canoe | 45 s maximum, 6 gates | Tap your assigned paddle. Pair strokes for a straight boost. | Flap your assigned side. |
+| Pass the Egg | 35 s | Launcher sends, middle catches then sends, anchor catches. Fresh taps for each action. | Flap for each action. Roles rotate on delivery. |
+| Barnyard Band Battle | 4 count-in beats + 32 beats at 100 BPM, then final judgment tail | Tap when the symbol reaches your instrument line. | Flap on the note. |
+
+![Rice Peck in progress with individual lanes and numbered player pads](docs/screenshots/rice-peck.png)
+
+## Sound and accessibility
+
+Fupi’s *Short Plingy Loop* plays in the lobby. The original *Hayloft Hop* accompanies normal gameplay, and *Last Kernel* introduces sudden death with two accented beats. Barnyard Band Battle uses its own note chart. Settings includes separate music and effects levels, key remapping, reduced motion, a tracking overlay and a rhythm timing offset. Visual cues remain available while muted.
+
+## Run it locally
+
+Install **Node.js 22.16 or newer** and npm, then run
+
+```sh
+git clone https://github.com/shinpaydoodles/flock-frenzy.git
+cd flock-frenzy
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. Add `?lab=1` on localhost to enable solo practice. To build and preview the distributable site, run
+
+```sh
+npm run build
+npm run preview
+```
+
+Deploy the entire `dist/` directory to a static HTTPS host. The included Vercel configuration uses `npm run build` and publishes `dist/`. Keep the models and WebAssembly files with the site. The dev and build commands copy the inference runtime from the pinned MediaPipe package and verify the model checksums.
+
+## Project guide
+
+| Location | Responsibility |
+| --- | --- |
+| `src/main.ts` | Setup, Ready Check, countdowns, game input and scoreboards |
+| `src/catalog.ts`, `src/game.ts`, `src/individual.ts`, `src/teams.ts` | Game registry, rules, player roles and raw results |
+| `src/core.ts`, `src/golden.ts` | Shuffled pools, placement scoring and Golden Grain |
+| `src/camera.ts`, `src/tracking.ts`, `src/host.ts`, `src/menu-hand.ts` | Camera capture, seat assignment, host voting and gesture cursor |
+| `src/art.ts`, `src/scenes.ts`, `src/mixer.ts` | Canvas rendering and Web Audio playback |
+| `public/assets/`, `public/models/` | Bundled artwork, fonts, music, tracking models and notices |
+| `scripts/` | Asset validation, artwork generation and original soundtrack synthesis |
+
+Run `npm run art` to regenerate the vector artwork and game cards. Run `python scripts/compose.py` to render the two original music loops. Asset provenance and third-party licenses are recorded in the [asset credits](public/assets/NOTICE.txt) and [model notices](public/models/NOTICE.txt).

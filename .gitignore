@@ -1,0 +1,12 @@
+node_modules/
+dist/
+test-results/
+
+.vercel
+.env*
+
+# Local verification and generated inference runtime
+/tests/
+/docs/qa/
+/playwright-report/
+/public/models/wasm/

@@ -1,0 +1,280 @@
+{
+  "revision": 1,
+  "source": "Original procedural artwork by Flock Frenzy contributors",
+  "license": "CC0-1.0",
+  "assets": [
+    {
+      "path": "actors.svg",
+      "width": 2560,
+      "height": 256,
+      "frames": [
+        {
+          "name": "idle",
+          "rect": [
+            0,
+            0,
+            256,
+            256
+          ],
+          "pivot": [
+            0.5,
+            0.94
+          ]
+        },
+        {
+          "name": "wing-up",
+          "rect": [
+            256,
+            0,
+            256,
+            256
+          ],
+          "pivot": [
+            0.5,
+            0.94
+          ]
+        },
+        {
+          "name": "wing-down",
+          "rect": [
+            512,
+            0,
+            256,
+            256
+          ],
+          "pivot": [
+            0.5,
+            0.94
+          ]
+        },
+        {
+          "name": "step-left",
+          "rect": [
+            768,
+            0,
+            256,
+            256
+          ],
+          "pivot": [
+            0.5,
+            0.94
+          ]
+        },
+        {
+          "name": "step-right",
+          "rect": [
+            1024,
+            0,
+            256,
+            256
+          ],
+          "pivot": [
+            0.5,
+            0.94
+          ]
+        },
+        {
+          "name": "stumble",
+          "rect": [
+            1280,
+            0,
+            256,
+            256
+          ],
+          "pivot": [
+            0.5,
+            0.94
+          ]
+        },
+        {
+          "name": "reach",
+          "rect": [
+            1536,
+            0,
+            256,
+            256
+          ],
+          "pivot": [
+            0.5,
+            0.94
+          ]
+        },
+        {
+          "name": "toss",
+          "rect": [
+            1792,
+            0,
+            256,
+            256
+          ],
+          "pivot": [
+            0.5,
+            0.94
+          ]
+        },
+        {
+          "name": "catch",
+          "rect": [
+            2048,
+            0,
+            256,
+            256
+          ],
+          "pivot": [
+            0.5,
+            0.94
+          ]
+        },
+        {
+          "name": "carry",
+          "rect": [
+            2304,
+            0,
+            256,
+            256
+          ],
+          "pivot": [
+            0.5,
+            0.94
+          ]
+        }
+      ]
+    },
+    {
+      "path": "beak-0.svg",
+      "width": 256,
+      "height": 256,
+      "root": [
+        0.5,
+        0.23
+      ],
+      "tip": [
+        0.5,
+        0.84
+      ]
+    },
+    {
+      "path": "beak-1.svg",
+      "width": 256,
+      "height": 256,
+      "root": [
+        0.5,
+        0.23
+      ],
+      "tip": [
+        0.5,
+        0.84
+      ]
+    },
+    {
+      "path": "pasture.svg",
+      "width": 760,
+      "height": 370
+    },
+    {
+      "path": "bird.svg",
+      "width": 155,
+      "height": 153
+    },
+    {
+      "game": "rice-peck",
+      "path": "rice-peck.svg",
+      "width": 260,
+      "height": 100,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "game": "egg-spoon",
+      "path": "egg-spoon.svg",
+      "width": 260,
+      "height": 100,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "game": "cloud-courier",
+      "path": "cloud-courier.svg",
+      "width": 260,
+      "height": 100,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "game": "chicken-census",
+      "path": "chicken-census.svg",
+      "width": 260,
+      "height": 100,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "game": "greedy-gull",
+      "path": "greedy-gull.svg",
+      "width": 260,
+      "height": 100,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "game": "photo-flock",
+      "path": "photo-flock.svg",
+      "width": 260,
+      "height": 100,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "game": "egg-toss-doubles",
+      "path": "egg-toss-doubles.svg",
+      "width": 260,
+      "height": 100,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "game": "coop-canoe",
+      "path": "coop-canoe.svg",
+      "width": 260,
+      "height": 100,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "game": "pass-the-egg",
+      "path": "pass-the-egg.svg",
+      "width": 260,
+      "height": 100,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "game": "barnyard-band",
+      "path": "barnyard-band.svg",
+      "width": 260,
+      "height": 100,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    }
+  ]
+}

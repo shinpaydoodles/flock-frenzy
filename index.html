@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#fff8e8" />
+    <title>Flock Frenzy · Party Arcade</title>
+    <link rel="icon" href="./assets/bird.svg" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="./assets/bird.svg" alt="" />Flock Frenzy
+      </div>
+      <div class="tools"><button id="lineup">Game Lineup</button>
+        <button id="maximize" aria-label="Maximize game">
+          ⛶ <span>Maximize</span></button
+        ><button id="present" aria-label="Present to TV">
+          ▣ <span>Present to TV</span></button
+        ><button id="mute"></button
+        ><button id="help">ⓘ <span>How to play</span></button
+        ><button id="settings" aria-label="Settings">⚙</button>
+      </div>
+    </header>
+    <div id="announcement" class="sr" role="status"></div>
+    <main id="app"></main>
+    <dialog id="dialog"></dialog>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
