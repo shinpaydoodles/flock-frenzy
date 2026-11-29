@@ -33,6 +33,7 @@ export class MenuHand {
     host: number,
     bodies: () => Point[][],
     t: number,
+    seat = host,
   ) {
     if (this.result && t - this.result > 350) this.hide();
     if (this.failed || !video.videoWidth || t - this.last < 65 || this.busy)
@@ -93,7 +94,7 @@ export class MenuHand {
             document.querySelector("dialog[open]") ?? document.body;
           if (this.el.parentElement !== surface) surface.append(this.el);
           this.el.hidden = false;
-          this.el.textContent = "P" + (host + 1);
+          this.el.textContent = "P" + (seat + 1);
           this.el.style.left = x + "px";
           this.el.style.top = y + "px";
           const target =

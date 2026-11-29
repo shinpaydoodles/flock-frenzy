@@ -6,7 +6,8 @@ test-results/
 .env*
 
 # Local verification and generated inference runtime
-/tests/
 /docs/qa/
 /playwright-report/
 /public/models/wasm/
+
+dist-test/

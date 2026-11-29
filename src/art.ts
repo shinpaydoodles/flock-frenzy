@@ -83,6 +83,7 @@ export function draw(
   video?: HTMLVideoElement,
   tracks?: ReturnType<typeof newTrack>[],
   debug = false,
+  seatIds?: number[],
 ) {
   let w = canvas.clientWidth,
     h = canvas.clientHeight;
@@ -274,8 +275,8 @@ export function draw(
       c.restore();
     }
     rect(c, l, 0, 2, h, "#325b4980");
-    rect(c, l + 3, 4, lane - 6, 23, colors[i]);
-    label(c, "P" + (i + 1), l + lane / 2, 21, 15);
+    rect(c, l + 3, 4, lane - 6, 23, colors[seatIds?.[i] ?? i]);
+    label(c, "P" + ((seatIds?.[i] ?? i) + 1), l + lane / 2, 21, 15);
     if (use && g.id === -1 && tr.valid) {
       for (const j of [0, 15, 16])
         if ((tr.points[j]?.visibility ?? 0) > 0.55)
@@ -289,7 +290,7 @@ export function draw(
         "#fff5cb",
       );
     }
-    if (debug && tr?.valid) {
+    if (__TEST_SERVER__ && debug && tr?.valid) {
       for (const j of [0, 11, 12, 15, 16])
         if ((tr.points[j]?.visibility ?? 0) > 0.55)
           oval(c, tr.points[j].x * w, tr.points[j].y * h, 4, 4, "#ffef69");

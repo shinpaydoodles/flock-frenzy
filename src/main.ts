@@ -2,7 +2,7 @@ import { GoldenGrain } from "./golden.ts";
 import { Mixer } from "./mixer.ts";
 import { opening, hero } from "./title.ts";
 import { setupDisplay } from "./display.ts";
-import { gameSeats, playAssistants } from "./solo.ts";
+import { gameSeats, cpuDriver } from "./solo.ts";
 import "./style.css";
 import { tuning } from "./config.ts";
 import { Ledger, colors, symbols, random, clamp, compare } from "./core.ts";
@@ -87,13 +87,13 @@ const theme = [
   "#f1bc8f",
   "#c5b5d5",
 ];
-const testSite =
-  location.hostname === "test-flock-frenzy.vercel.app" ||
-  (["localhost", "127.0.0.1"].includes(location.hostname) && params.has("lab"));
-let testGame = Math.max(
-    0,
-    catalog.findIndex((v) => v.id === params.get("game")),
-  ),
+const testSite = __TEST_SERVER__;
+let testGame = testSite
+    ? Math.max(
+        0,
+        catalog.findIndex((v) => v.id === params.get("game")),
+      )
+    : 0,
   testSeat = 0;
 let n = testSite ? 1 : 2,
   mode = "pads",
@@ -122,7 +122,7 @@ let n = testSite ? 1 : 2,
   photoAt = -1;
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0],
   sessionSeed =
-    (testSite || ["localhost", "127.0.0.1"].includes(location.hostname)) &&
+    testSite &&
     params.has("seed") &&
     Number.isFinite(Number(params.get("seed")))
       ? Number(params.get("seed"))
@@ -132,15 +132,82 @@ const seed = () => crypto.getRandomValues(new Uint32Array(1))[0],
 const d = () => (ids.length ? catalog[ids[round]] : rice);
 const seats = () => Array.from({ length: n }, (_, i) => i),
   who = (i: number) =>
-    "P" + (i + 1) + (names[i] === "P" + (i + 1) ? "" : " · " + esc(names[i])),
+    "P" +
+    (i + 1) +
+    (names[i] === "P" + (i + 1) ? "" : " · " + esc(names[i])) +
+    (isCpu(i) ? " · CPU" : ""),
   format = () =>
-    n === 1
+    testSite && n === 1
       ? "Single-player test · one selectable round"
       : n === 4
         ? "2 solo rounds + a doubles finale"
         : n === 6
           ? "2 solo rounds + a trios finale"
           : "3 individual rounds";
+let fill = false,
+  humanCount = 1,
+  primarySeat = 0,
+  forceTie = false;
+let drive: (() => void) | undefined;
+const humanSeats = () => {
+  const all = seats();
+  if (!testSite || !fill || n === 1) return all;
+  return [primarySeat, ...all.filter((i) => i !== primarySeat)]
+    .slice(0, humanCount)
+    .sort((a, b) => a - b);
+};
+const isCpu = (i: number) =>
+  testSite && fill && n > 1 && !humanSeats().includes(i);
+function resetRoster() {
+  session = undefined;
+  prior = [];
+  host = -1;
+  groupSize = 0;
+  hostNotice = "";
+}
+function cpuPicker() {
+  if (!testSite || n < 2) return "";
+  const options = (values: number[], selected: number, prefix = "") =>
+    values
+      .map(
+        (i) =>
+          '<option value="' +
+          i +
+          '"' +
+          (i === selected ? " selected" : "") +
+          ">" +
+          prefix +
+          i +
+          "</option>",
+      )
+      .join("");
+  return (
+    '<fieldset class="setting-group lab"><legend>Multiplayer testing</legend><label><input type="checkbox" id="cpu-fill" ' +
+    (fill ? "checked" : "") +
+    "> Fill empty seats with CPU</label>" +
+    (fill
+      ? '<label>Human seats<select id="human-count">' +
+        options(
+          seats().map((i) => i + 1),
+          humanCount,
+        ) +
+        '</select></label><label>Your seat<select id="primary-seat">' +
+        options(
+          seats().map((i) => i + 1),
+          primarySeat + 1,
+          "P",
+        ) +
+        "</select></label><p>" +
+        seats()
+          .map((i) => "P" + (i + 1) + " " + (isCpu(i) ? "CPU" : "Human"))
+          .join(" · ") +
+        "</p>"
+      : "") +
+    '<label><input type="checkbox" id="force-tie" ' +
+    (forceTie ? "checked" : "") +
+    "> Force a tied ranking for Golden Grain practice</label></fieldset>"
+  );
+}
 let keyTest = false,
   peakKeys = 0;
 let pulseAt: number[] = [];
@@ -173,13 +240,14 @@ let session: Standing | undefined,
   archived: Standing | undefined,
   prior: number[] = [],
   matchNo = 1;
+let reactions: number[] = [];
 let gold: GoldenGrain | undefined,
   goldFreeze: number | undefined,
   goldPractice = false;
 const goldPracticed = new Set<number>();
 const goldRng = random(sessionSeed ^ 0xbefafe);
 function participating(i: number) {
-  return !!gold?.participants.includes(n === 1 ? testSeat : i);
+  return !!gold?.participants.includes(testSite && n === 1 ? testSeat : i);
 }
 let registrationGame = create(rice, -1, n, 1);
 const menuPhase = () =>
@@ -189,12 +257,21 @@ const need = (i: number) =>
     ? participating(i)
       ? "dip"
       : "present"
-    : requirement(g, n === 1 ? testSeat : i);
+    : requirement(g, testSite && n === 1 ? testSeat : i);
 const verified = (i: number) =>
-  mode === "pads"
+  isCpu(i) ||
+  (mode === "pads"
     ? ready[i]
-    : tracks[i].valid && tracks[i].learned.has(need(i));
-function openVote(destination = "ready", voters = seats()) {
+    : tracks[i].valid && tracks[i].learned.has(need(i)));
+function openVote(destination = "ready", voters = humanSeats()) {
+  if (testSite && voters.length === 1) {
+    host = voters[0];
+    groupSize = n;
+    hostNotice = "P" + (host + 1) + " is your host.";
+    if (destination === "lobby") stopCamera();
+    change(destination);
+    return;
+  }
   voteReturn = destination;
   ballot = new Ballot(voters);
   scanAt = performance.now();
@@ -359,7 +436,7 @@ function settings() {
   modal(
     "Settings",
     `<fieldset class="setting-group"><legend>Sound &amp; timing</legend><label class="volume-row" for="music">Music <output id="music-val">${Math.round(prefs.music * 100)}%</output></label><input id="music" type="range" min="0" max="1" step=".05" value="${prefs.music}"><label class="volume-row" for="volume">Effects <output id="fx-val">${Math.round(prefs.volume * 100)}%</output></label><input id="volume" type="range" min="0" max="1" step=".05" value="${prefs.volume}"><label class="setting-row">Band input offset <span><input id="offset" type="number" min="-400" max="400" value="${prefs.offset}"> ms</span></label></fieldset>
-  <fieldset class="setting-group"><legend>Display</legend>${switches("motion", "Reduced motion", prefs.reduced)}${switches("debug", "Tracking overlay", debug)}</fieldset>
+  <fieldset class="setting-group"><legend>Display</legend>${switches("motion", "Reduced motion", prefs.reduced)}${testSite ? switches("debug", "Tracking overlay", debug) : ""}</fieldset>
   <fieldset class="setting-group"><legend>Player controls</legend>${seats()
     .map(
       (i) =>
@@ -422,6 +499,7 @@ function lobby() {
       ? "<p>" + hostNotice + " " + btn("change-host", "Change host") + "</p>"
       : "") +
     labPicker() +
+    (testSite ? cpuPicker() : "") +
     '<h3>Choose your controls</h3><div class="modes">' +
     btn(
       "pads",
@@ -464,7 +542,7 @@ const pads = (labels: (i: number) => string) =>
 function posePickers() {
   return mode === "pads" && g.id === 5
     ? '<div class="posebuttons">' +
-        seats()
+        humanSeats()
           .map(
             (i) =>
               "<label>P" +
@@ -491,7 +569,9 @@ function seatText(i: number) {
   if (n === 1 && phase !== "ready") i = testSeat;
   let s = g.seats[i];
   if (phase === "ready") {
-    const label = d().role ? role(n === 1 ? testSeat : i) + " · " : "";
+    const label = d().role
+      ? role(testSite && n === 1 ? testSeat : i) + " · "
+      : "";
     return (
       label +
       (verified(i)
@@ -507,9 +587,11 @@ function seatText(i: number) {
       : "") +
     (phase === "brief" && practiced.has(i)
       ? "✓ Practiced"
-      : mode === "pads"
-        ? prefs.keys[n === 1 ? 0 : i].toUpperCase()
-        : "Camera") +
+      : isCpu(i)
+        ? "Automatic"
+        : mode === "pads"
+          ? prefs.keys[testSite && n === 1 ? 0 : i].toUpperCase()
+          : "Camera") +
     " · " +
     (g.id === 5 ? (poses[s.pose] ?? "Choose pose") : outcome(d(), g)[i].metric)
   );
@@ -563,12 +645,17 @@ function render() {
     html = panel(
       heading("Match setup", "Seat registration", btn("lobby", "Back")) +
         (mode === "camera"
-          ? '<p>Face the screen in seat order. Keep your head in your lane.</p><canvas class="stage"></canvas>'
+          ? (testSite && humanSeats().length === 1
+              ? "<p>Face the camera from the center of the frame.</p>"
+              : "<p>Face the screen in seat order. Keep your head in your lane.</p>") +
+            '<canvas class="stage"></canvas>'
           : "<p>Each numbered seat has a touch pad and a keyboard key.</p>") +
         pads((i) =>
-          mode === "pads"
-            ? "Key " + prefs.keys[i].toUpperCase()
-            : "Step into view",
+          isCpu(i)
+            ? "Ready"
+            : mode === "pads"
+              ? "Key " + prefs.keys[i].toUpperCase()
+              : "Step into view",
         ) +
         '<p id="status"></p>' +
         (mode === "camera"
@@ -619,7 +706,9 @@ function render() {
         controls() +
         " " +
         (mode === "camera"
-          ? "Stand or sit in numbered order. Follow each seat’s prompt. Tap a seat to retry calibration."
+          ? testSite && humanSeats().length === 1
+            ? "Use the center of the camera frame. Follow your seat’s prompt."
+            : "Stand or sit in numbered order. Follow each seat’s prompt. Tap a seat to retry calibration."
           : "Each player taps their pad or presses their own key. Try your keys together. If a key is missed, use touch or camera.") +
         "</p>" +
         (mode === "camera" ? '<canvas class="stage"></canvas>' : "") +
@@ -718,7 +807,7 @@ function render() {
               '<button class="grain-pad" data-seat="' +
               (n === 1 && i === testSeat ? 0 : i) +
               '" ' +
-              (n === 1 && i !== testSeat ? "disabled" : "") +
+              (isCpu(i) || (n === 1 && i !== testSeat) ? "disabled" : "") +
               ' style="--seat:' +
               colors[i] +
               '"><b>' +
@@ -743,7 +832,7 @@ function render() {
         (ids.length > 1 ? "Match " + matchNo + " · " : "") +
           (final ? "Final scoreboard" : "Round " + (round + 1) + " results"),
         final
-          ? n === 1
+          ? testSite && n === 1
             ? "Solo test complete"
             : (win.length > 1 ? "Joint winners" : "Winner") +
               " · " +
@@ -783,7 +872,11 @@ function render() {
               symbols[i] +
               " " +
               who(i) +
-              (n === 1 ? (i === testSeat ? " · You" : " · Simulated") : "") +
+              (testSite && n === 1
+                ? i === testSeat
+                  ? " · You"
+                  : " · Simulated"
+                : "") +
               (!!d().format && !final ? "<br>" + esc(rec.roles[i]) : "") +
               "</td>" +
               (final
@@ -840,8 +933,14 @@ function render() {
     const c = app.querySelector("canvas");
     if (c) {
       c.classList.add("camera-stage");
-      c.parentElement!.style.setProperty("--frame-width", 320 + n * 145 + "px");
-      c.parentElement!.style.setProperty("--frame-height", 42 + n * 4 + "svh");
+      c.parentElement!.style.setProperty(
+        "--frame-width",
+        320 + humanSeats().length * 145 + "px",
+      );
+      c.parentElement!.style.setProperty(
+        "--frame-height",
+        42 + humanSeats().length * 4 + "svh",
+      );
     }
   }
   sync();
@@ -869,9 +968,11 @@ function sync() {
         .querySelectorAll<HTMLElement>("[data-seat]")
         .forEach(
           (el, i) =>
-            (el.querySelector("small")!.textContent = tracks[i].valid
-              ? "Present"
-              : "Step into view"),
+            (el.querySelector("small")!.textContent = isCpu(i)
+              ? "Ready"
+              : tracks[i].valid
+                ? "Present"
+                : "Step into view"),
         );
   }
   if (phase === "vote") {
@@ -954,7 +1055,7 @@ async function setup() {
     const { Camera } = await import("./camera.ts");
     if (mode !== "camera" || phase !== "register") return;
     const instance = new Camera(
-      n,
+      humanSeats().length,
       (poses, t) => {
         if (instance !== cam || t * 1000 < phaseAt) return;
 
@@ -969,8 +1070,9 @@ async function setup() {
           });
         }
         const v = instance.video;
+        const humans = humanSeats();
         track(
-          tracks,
+          humans.map((i) => tracks[i]),
           poses.map((p) =>
             p.map((q) =>
               fit(q, v.videoWidth, v.videoHeight, v.videoWidth, v.videoHeight),
@@ -982,10 +1084,11 @@ async function setup() {
               goldPractice &&
               !!gold &&
               t * 1000 < gold.startAt - 3000),
-          (i, kind, x, y, pose, fromX, fromY) => {
+          (lane, kind, x, y, pose, fromX, fromY) => {
+            const i = humans[lane];
             if (phase === "gold") {
               if (kind === "peck" && goldFreeze === undefined) {
-                const seat = n === 1 ? testSeat : i;
+                const seat = testSite && n === 1 ? testSeat : i;
                 goldPracticed.add(seat);
                 gold?.press(seat, t * 1000);
               }
@@ -1009,11 +1112,14 @@ async function setup() {
               at: t * 1000,
             });
           },
-          (i) => (["register", "vote"].includes(phase) ? "present" : need(i)),
+          (i) =>
+            ["register", "vote"].includes(phase) ? "present" : need(humans[i]),
         );
         if (
           phase === "register" &&
-          tracks.every((s) => s.valid && s.learned.has("baseline"))
+          humans.every(
+            (i) => tracks[i].valid && tracks[i].learned.has("baseline"),
+          )
         )
           registered();
         else if (phase === "vote") {
@@ -1048,7 +1154,11 @@ async function setup() {
 }
 function startMatch() {
   ids =
-    standalone !== null ? [standalone] : n === 1 ? [testGame] : bags.draw(n);
+    standalone !== null
+      ? [standalone]
+      : testSite && n === 1
+        ? [testGame]
+        : bags.draw(n);
   prior = ids.length === 1 ? [] : [...(session?.totals ?? [])];
   matchNo = ids.length === 1 ? 1 : (session?.number ?? 0) + 1;
   seeds = ids.map(() => Math.floor(courseRandom() * 4294967296));
@@ -1057,7 +1167,18 @@ function startMatch() {
   fresh();
 }
 function fresh() {
-  g = create(d(), ids[round], n === 1 ? gameSeats(d()) : n, seeds[round]);
+  g = create(
+    d(),
+    ids[round],
+    testSite && n === 1 ? gameSeats(d()) : n,
+    seeds[round],
+  );
+  if (testSite) {
+    const bots = g.seats
+      .map((_, i) => i)
+      .filter((i) => (testSite && n === 1 ? i !== testSeat : isCpu(i)));
+    drive = bots.length ? cpuDriver(d(), g, bots, seeds[round]) : undefined;
+  }
   g.cue = (i, label) => {
     if (g.id === 9 && ["Perfect", "On beat", "Full phrase!"].includes(label)) {
       sound(
@@ -1126,7 +1247,15 @@ function countdown(reset = true) {
   sound(320);
 }
 function finish() {
-  gold = new GoldenGrain(outcome(d(), g), !!d().format, goldRng);
+  drive = undefined;
+  const raw = outcome(d(), g);
+  if (testSite && forceTie && n > 1) {
+    for (const row of raw) {
+      row.order = [0];
+      row.metric += " (test tie)";
+    }
+  }
+  gold = new GoldenGrain(raw, !!d().format, goldRng);
   nextContest(last);
 }
 function nextContest(now: number) {
@@ -1140,10 +1269,11 @@ function nextContest(now: number) {
       .flat()
       .some(
         (i) =>
+          !isCpu(i) &&
           (n !== 1 || i === testSeat) &&
           (requirement(g, i) !== "dip" ||
             (mode === "camera" &&
-              !tracks[n === 1 ? 0 : i]?.learned.has("dip"))),
+              !tracks[testSite && n === 1 ? 0 : i]?.learned.has("dip"))),
       );
   if (gold.next(now, goldPractice)) {
     if (phase === "gold") render();
@@ -1160,7 +1290,7 @@ function nextContest(now: number) {
   if (ids.length > 1 && round === ids.length - 1) {
     session = {
       number: matchNo,
-      labels: names.slice(0, n),
+      labels: seats().map((i) => names[i] + (isCpu(i) ? " · CPU" : "")),
       totals: seats().map((i) => (prior[i] ?? 0) + ledger.total(i)),
     };
     archived = session;
@@ -1175,6 +1305,7 @@ function pause(msg = "The clock and all actions are paused.") {
   change("paused");
 }
 function leave() {
+  drive = undefined;
   stopCamera();
   standalone = null;
   resuming = false;
@@ -1182,6 +1313,7 @@ function leave() {
   change("lobby");
 }
 function act(i: number, a: Action) {
+  if (isCpu(i)) return;
   if (a.at !== undefined && a.at < phaseAt) return;
   if (phase === "ready" && mode === "pads" && a.kind === "pulse") {
     ready[i] = true;
@@ -1222,7 +1354,7 @@ let lastSync = 0,
 function simulate() {
   const prevPhase = g.phase;
   while (acc >= tuning.step && !g.done) {
-    if (n === 1) playAssistants(d(), g, testSeat, tuning.step);
+    if (testSite) drive?.();
     advance(d(), g, tuning.step);
     acc -= tuning.step;
   }
@@ -1250,6 +1382,10 @@ function loop(now: number) {
       return;
     }
     if (event === "cue") sound(1080, 0.12, "triangle", 3);
+    if (testSite && event === "cue")
+      reactions = g.seats.map(() =>
+        goldRng() < 0.07 ? Infinity : 170 + goldRng() * 500,
+      );
     const left = gold.startAt - now;
     const open = now >= gold.shownAt && now <= gold.closeAt;
     const text =
@@ -1285,16 +1421,16 @@ function loop(now: number) {
                 : mode === "camera"
                   ? "Dip and lift"
                   : "Tap to practice"
-              : n === 1 && seat !== testSeat
+              : testSite && (isCpu(seat) || (n === 1 && seat !== testSeat))
                 ? "Simulated"
-                : prefs.keys[n === 1 ? 0 : seat].toUpperCase();
+                : prefs.keys[testSite && n === 1 ? 0 : seat].toUpperCase();
       if (
-        n === 1 &&
-        seat !== testSeat &&
+        testSite &&
+        (isCpu(seat) || (n === 1 && seat !== testSeat)) &&
         open &&
-        now >= gold!.shownAt + 350
+        now >= gold!.shownAt + reactions[seat]
       )
-        gold!.press(seat, gold!.shownAt + 350);
+        gold!.press(seat, gold!.shownAt + reactions[seat]);
     });
     return;
   }
@@ -1319,12 +1455,15 @@ function loop(now: number) {
   if (mode === "camera" && cam && menuPhase() && host >= 0) {
     void hand.frame(
       cam.video,
-      host,
+      humanSeats().indexOf(host),
       () =>
-        tracks.map((s) =>
-          s.valid && performance.now() / 1000 - s.seen < 0.35 ? s.points : [],
-        ),
+        humanSeats()
+          .map((i) => tracks[i])
+          .map((s) =>
+            s.valid && performance.now() / 1000 - s.seen < 0.35 ? s.points : [],
+          ),
       now,
+      host,
     );
   }
   if (dt > tuning.stallSeconds && ["count", "play"].includes(phase)) {
@@ -1349,7 +1488,7 @@ function loop(now: number) {
       }
     });
   if (phase === "play" && mode === "camera") {
-    const missing = seats().filter(
+    const missing = humanSeats().filter(
       (i) =>
         tracks[i].requiredSince >= 0 &&
         now / 1000 - tracks[i].requiredSince > tuning.tracking.pause,
@@ -1361,7 +1500,7 @@ function loop(now: number) {
       );
       return;
     }
-    const lost = seats().filter(
+    const lost = humanSeats().filter(
       (i) => now / 1000 - tracks[i].seen > tuning.tracking.pause,
     );
     if (lost.length) {
@@ -1372,7 +1511,7 @@ function loop(now: number) {
   if (
     phase === "play" &&
     mode === "camera" &&
-    seats().some((i) => !tracks[i].learned.has(need(i)))
+    humanSeats().some((i) => !tracks[i].learned.has(need(i)))
   ) {
     continuing = true;
     change("ready");
@@ -1416,13 +1555,33 @@ function loop(now: number) {
       ctx.drawImage(photo, 0, 0, c.width, c.height);
       ctx.restore();
     } else {
+      const field = ["ready", "register"].includes(phase)
+        ? registrationGame
+        : g;
+      const humans = humanSeats();
+      const compact =
+        testSite &&
+        mode === "camera" &&
+        humans.length < n &&
+        [0, -1].includes(field.id);
       draw(
         c,
         d(),
-        ["ready", "register"].includes(phase) ? registrationGame : g,
+        compact
+          ? {
+              ...field,
+              n: humans.length,
+              seats: humans.map((i) => field.seats[i]),
+            }
+          : field,
         mode === "camera" ? cam?.video : undefined,
-        mode === "camera" ? tracks : undefined,
+        mode === "camera"
+          ? compact
+            ? humans.map((i) => tracks[i])
+            : tracks
+          : undefined,
         debug,
+        compact ? humans : undefined,
       );
       if (g.id === 5 && g.phase === "reveal") {
         photo = document.createElement("canvas");
@@ -1443,6 +1602,7 @@ function down(i: number, owner: string, x?: number, at = performance.now()) {
     (mode !== "pads" && phase !== "gold") ||
     i < 0 ||
     i >= n ||
+    isCpu(i) ||
     owners.has(i) ||
     !["ready", "play", "brief", "gold"].includes(phase)
   )
@@ -1450,7 +1610,7 @@ function down(i: number, owner: string, x?: number, at = performance.now()) {
   owners.set(i, owner);
   if (phase === "gold") {
     if (goldFreeze === undefined) {
-      const seat = n === 1 ? testSeat : i;
+      const seat = testSite && n === 1 ? testSeat : i;
       goldPracticed.add(seat);
       gold?.press(seat, at);
     }
@@ -1472,13 +1632,29 @@ function up(owner: string) {
 }
 app.addEventListener("change", (e) => {
   const el = e.target as HTMLSelectElement;
-  if (el.id === "test-game") {
+  if (
+    testSite &&
+    phase === "lobby" &&
+    ["cpu-fill", "human-count", "primary-seat", "force-tie"].includes(el.id)
+  ) {
+    if (el.id === "force-tie")
+      forceTie = (e.target as HTMLInputElement).checked;
+    else {
+      if (el.id === "cpu-fill") fill = (e.target as HTMLInputElement).checked;
+      if (el.id === "human-count") humanCount = Number(el.value);
+      if (el.id === "primary-seat") primarySeat = Number(el.value) - 1;
+      resetRoster();
+    }
+    render();
+    return;
+  }
+  if (testSite && el.id === "test-game") {
     testGame = Number(el.value);
     testSeat = 0;
     render();
     return;
   }
-  if (el.id === "test-seat") {
+  if (testSite && el.id === "test-seat") {
     testSeat = Number(el.value);
     return;
   }
@@ -1517,6 +1693,7 @@ app.addEventListener("pointerdown", (e) => {
   const p = pointer(e);
   if (!p) return;
   if (phase === "ready" && mode === "camera") {
+    if (isCpu(p.i)) return;
     if ((e.target as HTMLElement).closest("[data-seat]"))
       tracks[p.i] = newTrack();
     return;
@@ -1569,13 +1746,15 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (selected !== null && a === "set-count") {
-    session = undefined;
+    resetRoster();
     n =
       catalog[selected].format === "3v3"
         ? 6
         : catalog[selected].format === "2v2"
           ? 4
           : 2;
+    humanCount = Math.min(humanCount, n);
+    primarySeat = Math.min(primarySeat, n - 1);
     details(selected);
     return;
   }
@@ -1641,7 +1820,9 @@ document.addEventListener("click", (e) => {
     prefs.reduced = (
       document.querySelector("#motion") as HTMLInputElement
     ).checked;
-    debug = (document.querySelector("#debug") as HTMLInputElement).checked;
+    debug =
+      testSite &&
+      (document.querySelector("#debug") as HTMLInputElement).checked;
     prefs.music = Number(
       dialog.querySelector<HTMLInputElement>("#music")!.value,
     );
@@ -1673,6 +1854,8 @@ document.addEventListener("click", (e) => {
       hostNotice = "";
     }
     n = Number(a[1]);
+    humanCount = Math.min(humanCount, n);
+    primarySeat = Math.min(primarySeat, n - 1);
     render();
     app.querySelector(".num.selected")?.classList.add("picked");
     return;
@@ -1745,8 +1928,10 @@ document.addEventListener("click", (e) => {
   }
   if (a === "new-host") {
     const voters =
-      mode === "camera" ? seats().filter((i) => tracks[i].valid) : seats();
-    openVote("paused", voters.length ? voters : seats());
+      mode === "camera"
+        ? humanSeats().filter((i) => tracks[i].valid)
+        : humanSeats();
+    openVote("paused", voters.length ? voters : humanSeats());
   }
   if (a === "rollover") {
     if (keyTest) {
@@ -1786,7 +1971,10 @@ document.addEventListener("click", (e) => {
     if (
       mode === "camera" &&
       (!cam ||
-        tracks.some((s) => !s.valid || performance.now() / 1000 - s.seen > 0.3))
+        humanSeats().some(
+          (i) =>
+            !tracks[i].valid || performance.now() / 1000 - tracks[i].seen > 0.3,
+        ))
     ) {
       reason = "Return to your markers at neutral or choose ready check.";
       render();

@@ -7,13 +7,18 @@
     "dev": "vite",
     "build": "node scripts/assets.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "test:browser": "node tests/browser.mjs",
+    "test:release": "node tests/https.mjs",
     "art": "node scripts/art.mjs && node --experimental-strip-types scripts/cards.mjs",
+    "build:test": "node scripts/assets.mjs && tsc --noEmit && vite build --mode testserver --outDir dist-test",
     "predev": "node scripts/assets.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.22-rc.20250304"
   },
   "devDependencies": {
+    "playwright-core": "1.56.1",
     "typescript": "5.8.3",
     "vite": "6.4.1"
   },

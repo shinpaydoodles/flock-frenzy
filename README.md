@@ -2,7 +2,7 @@
 
 Flock Frenzy is a three-round farm arcade for **2–6 people sharing one screen**. Race an egg balanced on a spoon, count chickens in a moving parade, or paddle a canoe in sync with a teammate. Play with a camera, one key per person, or numbered touch pads on a phone or tablet.
 
-**[Play the latest public test build](https://test-flock-frenzy.vercel.app)** · [Run it locally](#run-it-locally) · [Game catalog](#game-catalog)
+**[Play Flock Frenzy](https://flock-frenzy.vercel.app)** · [Run it locally](#run-it-locally) · [Game catalog](#game-catalog)
 
 ![The illustrated Flock Frenzy title screen with the Play button](docs/screenshots/title.png)
 
@@ -59,7 +59,7 @@ At the final scoreboard, choose **Continue with scores** to carry points into an
 
 ## Sound and accessibility
 
-Fupi’s *Short Plingy Loop* plays in the lobby. The original *Hayloft Hop* accompanies normal gameplay, and *Last Kernel* introduces sudden death with two accented beats. Barnyard Band Battle uses its own note chart. Settings includes separate music and effects levels, key remapping, reduced motion, a tracking overlay and a rhythm timing offset. Visual cues remain available while muted.
+Fupi’s *Short Plingy Loop* plays in the lobby. The original *Hayloft Hop* accompanies normal gameplay, and *Last Kernel* introduces sudden death with two accented beats. Barnyard Band Battle uses its own note chart. Settings includes separate music and effects levels, key remapping, reduced motion, a test-build tracking overlay and a rhythm timing offset. Visual cues remain available while muted.
 
 ## Run it locally
 
@@ -72,7 +72,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Add `?lab=1` on localhost to enable solo practice. To build and preview the distributable site, run
+Open the local URL printed by Vite. To build and preview the distributable site, run
 
 ```sh
 npm run build
@@ -94,3 +94,17 @@ Deploy the entire `dist/` directory to a static HTTPS host. The included Vercel 
 | `scripts/` | Asset validation, artwork generation and original soundtrack synthesis |
 
 Run `npm run art` to regenerate the vector artwork and game cards. Run `python scripts/compose.py` to render the two original music loops. Asset provenance and third-party licenses are recorded in the [asset credits](public/assets/NOTICE.txt) and [model notices](public/models/NOTICE.txt).
+
+## Production and test servers
+
+[Play Flock Frenzy](https://flock-frenzy.vercel.app) with 2–6 people on one device. GitHub `main` deploys to the Vercel project `flock-frenzy`. The default build produces `dist/`.
+
+[Open the test server](https://test-flock-frenzy.vercel.app) for CPU opponents. Press **Play → Camera → 6 → Fill empty seats with CPU**. Leave **Human seats** at **1** and **Your seat** at **P1**, or choose P6 to test that seat. Press **Ready check**, allow camera access, and face the center of the camera. Follow the drawn game's prompt, then press **Start round**. For Rice Peck, dip and lift your head. A lone human is automatically host. With multiple humans, stand in human-seat order and vote among yourselves.
+
+Choose 4 total seats for a doubles finale, 6 for trios, or 2 for a quick individual match. Use **Game Lineup → Play this game** to try a specific eligible game. Select **1** in setup to use the separate solo practice picker. **Force a tied ranking** exercises Golden Grain after a round. Add `?seed=2` on test for a reproducible draw and CPU run.
+
+Build the test target locally with `npm run build:test`, then run `npm run preview -- --outDir dist-test`. The dedicated test project is deployed from a clean source copy by `scripts/deploy-test.ps1`. Test features are selected at compile time.
+
+### Verification
+
+Run `npm test` for deterministic simulation, scoring and tracking checks. After `npm run build`, run `npm run test:release` for the Chrome HTTPS regression suite (Chrome and OpenSSL required). With the test build served on port 4393, `node tests/cpu-session.mjs` covers all games and score carryover. Run `node tests/cpu-camera.mjs 6 1` and `node tests/cpu-camera.mjs 6 6` for single-feed six-seat camera matches. Set `BASE_URL` to exercise a different preview or deployment. These checks use synthetic landmarks. Physical webcam and six-person tracking checks require human playtests.
