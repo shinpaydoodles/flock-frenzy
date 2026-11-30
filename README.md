@@ -107,4 +107,6 @@ Build the test target locally with `npm run build:test`, then run `npm run previ
 
 ### Verification
 
+The [placement verification report](docs/placement-verification.md) records the known-answer match, browser coverage and pending hardware playtests.
+
 Run `npm test` for deterministic simulation, scoring and tracking checks. After `npm run build`, run `npm run test:release` for the Chrome HTTPS regression suite (Chrome and OpenSSL required). With the test build served on port 4393, `node tests/cpu-session.mjs` covers all games and score carryover. Run `node tests/cpu-camera.mjs 6 1` and `node tests/cpu-camera.mjs 6 6` for single-feed six-seat camera matches. Set `BASE_URL` to exercise a different preview or deployment. These checks use synthetic landmarks. Physical webcam and six-person tracking checks require human playtests.

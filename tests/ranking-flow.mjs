@@ -13,6 +13,12 @@ try {
   p.on("pageerror", (e) => errors.push(e.message));
   await seedBrowser(p, 102);
   await p.addInitScript(() => {
+    window.scoreEffects = 0;
+    const startSound = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args) {
+      window.scoreEffects++;
+      return startSound.apply(this, args);
+    };
     let now = performance.now(),
       frames = [];
     window.requestAnimationFrame = (fn) => frames.push(fn);
@@ -122,6 +128,8 @@ try {
     await pick(p, 0);
     await ready(n);
     const counts = Array.from({ length: n }, (_, i) => n - i);
+    if (n === 6) await p.locator("#mute").evaluate((b) => b.click());
+    const effectsBefore = await p.evaluate(() => scoreEffects);
     await grains(counts);
     await step(28, "tbody");
     assert.deepEqual(await rows(), ranked(counts.map((_, i) => 10 - i)));
@@ -138,7 +146,21 @@ try {
         ),
         JSON.stringify(dimensions),
       );
+      assert.equal(
+        await p.evaluate(() => scoreEffects),
+        effectsBefore,
+        "Muted input and score reveal",
+      );
       const snapshot = await rows();
+      await p.evaluate(() => {
+        Object.defineProperty(document, "hidden", {
+          value: true,
+          configurable: true,
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+        delete document.hidden;
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
       await p.locator("#settings").evaluate((b) => b.click());
       await p
         .locator("dialog [data-act=close]")
@@ -149,6 +171,16 @@ try {
     }
     await click("next");
     await click("lobby");
+    assert.equal(await p.locator(".scores").count(), 0);
+    assert.equal(
+      await p.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter((a) => a.animationName === "score-reveal").length,
+      ),
+      0,
+    );
   }
   await click("n4");
   await pick(p, 0);

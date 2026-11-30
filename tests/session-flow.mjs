@@ -155,6 +155,10 @@ try {
     }
     await p.locator("tbody").waitFor();
     await music(15.238);
+    await p.waitForFunction(()=>{
+      const gain=music.find(s=>s.live).node.testBus.gain.value;
+      return gain>0.04 && gain<0.10;
+    },null,{polling:40});
   }
   async function full(already = 0) {
     for (let i = 0; i < 3; i++) {
