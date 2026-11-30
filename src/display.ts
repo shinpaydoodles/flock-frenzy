@@ -38,13 +38,24 @@ export function setupDisplay(modal: (title: string, body: string) => void) {
     '<button data-display="find">Find displays</button> <button class="primary" data-display="current">Maximize here</button>';
   const guide =
     "<p>Connect the HDMI cable. On Windows, press <kbd>Win</kbd> + <kbd>P</kbd> and choose <b>Duplicate</b>, then maximize here. In Extend mode, choose the TV below or move this window onto it first.</p>";
-  document
-    .querySelector("#maximize")!
-    .addEventListener("click", () => void maximize());
-  document
-    .querySelector("#present")!
-    .addEventListener("click", () => modal("Present to TV", guide + buttons));
+  document.querySelector("#display")!.addEventListener("click", () => {
+    modal(
+      "Display",
+      '<div class="actions"><button id="maximize">Maximize</button><button id="present">Present to TV</button></div>',
+    );
+    restoreLabel();
+  });
   dialog.addEventListener("click", async (e) => {
+    const button = (e.target as HTMLElement).closest("button");
+    if (button?.id === "maximize") {
+      dialog.close();
+      await maximize();
+      return;
+    }
+    if (button?.id === "present") {
+      modal("Present to TV", guide + buttons);
+      return;
+    }
     const action = (e.target as HTMLElement).closest<HTMLElement>(
       "[data-display]",
     )?.dataset.display;

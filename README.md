@@ -1,6 +1,6 @@
 # Flock Frenzy
 
-Flock Frenzy is a three-round farm arcade for **2–6 people sharing one screen**. Race an egg balanced on a spoon, count chickens in a moving parade, or paddle a canoe in sync with a teammate. Play with a camera, one key per person, or numbered touch pads on a phone or tablet.
+Flock Frenzy v1.1 is a farm arcade with adjustable 3–10-round matches for **2–6 people sharing one screen**. Race an egg balanced on a spoon, count chickens in a moving parade, or paddle a canoe in sync with a teammate. Play with a camera, one key per person, or numbered touch pads on a phone or tablet.
 
 **[Play Flock Frenzy](https://flock-frenzy.vercel.app)** · [Run it locally](#run-it-locally) · [Game catalog](#game-catalog)
 
@@ -28,13 +28,13 @@ Camera inference runs on the device. Open the game over HTTPS or desktop localho
 
 ## Match formats and scoring
 
-| Players | Three-round schedule |
+| Players | Randomized schedule |
 | --- | --- |
-| 2, 3 or 5 | Three different individual games |
-| 4 | Two individual games, then P1/P2 versus P3/P4 in doubles |
-| 6 | Two individual games, then P1–P3 versus P4–P6 in trios |
+| 2, 3 or 5 | Individual games throughout |
+| 4 | Individual games, then P1/P2 versus P3/P4 in doubles |
+| 6 | Individual games, then P1–P3 versus P4–P6 in trios |
 
-Each format has a shuffled pool. Camera and touch use the same draw, and playing a standalone round preserves the random match history. Individual places earn **+10, +9, +8, +7, +6, +5**, using only the places occupied. In a team game every winner earns **+10** and every runner-up **+9**. An unresolved tie shares the average of the occupied awards. The round board separates the raw game result from points earned and running total. The host advances to the next round or final standings. Equal totals share the same overall rank.
+Choose the number of rounds on the yard sign before Ready check. The default is three. Continue and reset use your selected length. A standalone game always lasts one round. Each format has a shuffled pool. Camera and touch use the same draw, and playing a standalone round preserves the random match history. Individual places earn **+10, +9, +8, +7, +6, +5**, using only the places occupied. In a team game every winner earns **+10** and every runner-up **+9**. An unresolved tie shares the average of the occupied awards. The round board separates the raw game result from points earned and running total. The host advances to the next round or final standings. Equal totals share the same overall rank.
 
 **Golden Grain** settles ties within the current round. Only the players tied for a placement compete, or both original teams if a finale is drawn. Wait for the gold cue, then peck, tap, or press. An early strike forfeits that cue. After three cues, valid hits decide the order, followed by total reaction time. Any remaining tie gets one final cue. An exact tie then shares the available points.
 

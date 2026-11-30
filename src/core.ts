@@ -11,6 +11,11 @@ export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const sweep = (t: number) => 0.5 - 0.44 * Math.cos(t * Math.PI);
 export const symbols = ["●", "▲", "■", "◆", "★", "⬢"],
   colors = ["#ff835c", "#f1c444", "#75bcb2", "#ba9bdd", "#8cbb66", "#eea2be"];
+export function roundCount(value: unknown) {
+  return typeof value === "number" && Number.isInteger(value)
+    ? clamp(value, 3, 10)
+    : 3;
+}
 export class Bags {
   bags: number[][] = [[], [], []];
   last = [-1, -1, -1];
@@ -20,9 +25,11 @@ export class Bags {
     this.groups = groups;
     this.rng = random(seed);
   }
-  draw(n: number) {
+  draw(n: number, length = 3) {
     const match: number[] = [];
-    for (const group of [0, 0, n === 4 ? 1 : n === 6 ? 2 : 0]) {
+    const count = roundCount(length);
+    for (let slot = 0; slot < count; slot++) {
+      const group = slot === count - 1 ? (n === 4 ? 1 : n === 6 ? 2 : 0) : 0;
       let bag = this.bags[group];
       if (!bag.length) {
         bag.push(...this.groups[group]);
@@ -34,7 +41,8 @@ export class Bags {
       let i = bag.findIndex(
         (g) => !match.includes(g) && g !== this.last[group],
       );
-      if (i < 0) i = bag.findIndex((g) => !match.includes(g));
+      if (i < 0) i = bag.findIndex((g) => g !== this.last[group]);
+      if (i < 0) i = 0;
       const g = bag.splice(i, 1)[0];
       match.push(g);
       this.last[group] = g;

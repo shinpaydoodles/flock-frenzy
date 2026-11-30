@@ -1,11 +1,21 @@
 import { GoldenGrain } from "./golden.ts";
 import { Mixer } from "./mixer.ts";
-import { opening, hero } from "./title.ts";
+import { mountYard, departYard } from "./yard.ts";
+import { opening } from "./title.ts";
 import { setupDisplay } from "./display.ts";
 import { gameSeats, cpuDriver } from "./solo.ts";
 import "./style.css";
+import "./yard.css";
 import { tuning } from "./config.ts";
-import { Ledger, colors, symbols, random, clamp, compare } from "./core.ts";
+import {
+  Ledger,
+  colors,
+  symbols,
+  random,
+  clamp,
+  roundCount,
+  compare,
+} from "./core.ts";
 import { MenuHand } from "./menu-hand.ts";
 import { Ballot } from "./host.ts";
 import { catalog, requirement, matchBags } from "./catalog.ts";
@@ -33,6 +43,7 @@ const defaults = {
   reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
   keys: "asdjkl",
   offset: 0,
+  rounds: 3,
 };
 let prefs = { ...defaults };
 try {
@@ -41,6 +52,7 @@ try {
     JSON.parse(localStorage.getItem("flock-settings") || "{}"),
   );
 } catch {}
+prefs.rounds = roundCount(prefs.rounds);
 function save() {
   try {
     localStorage.setItem("flock-settings", JSON.stringify(prefs));
@@ -144,11 +156,14 @@ const seats = () => Array.from({ length: n }, (_, i) => i),
   format = () =>
     testSite && n === 1
       ? "Single-player test · one selectable round"
-      : n === 4
-        ? "2 solo rounds + a doubles finale"
-        : n === 6
-          ? "2 solo rounds + a trios finale"
-          : "3 individual rounds";
+      : n === 4 || n === 6
+        ? prefs.rounds +
+          " rounds · " +
+          (prefs.rounds - 1) +
+          " individual games and a " +
+          (n === 4 ? "doubles" : "trios") +
+          " finale."
+        : prefs.rounds + " rounds · Every player competes individually.";
 let fill = false,
   humanCount = 1,
   primarySeat = 0,
@@ -435,7 +450,7 @@ function modalHelp() {
   mixer.scene("lobby", false);
   modal(
     "How to play",
-    '<div class="helpbody"><p>Gather 2–6 players around one screen. Choose your flock size and controls, then have each seat check in.</p><p>Practice each game before the countdown. Three rounds decide the match. Four players finish with doubles and six finish with trios.</p><p>Individual places earn +10, +9, +8, +7, +6 and +5 in order. Winning teammates earn +10 each and runners-up earn +9 each. Tied places play Golden Grain. An exact final tie shares the points. Your seat number and symbol stay with you all match.</p></div>' +
+    '<div class="helpbody"><p>Gather 2–6 players around one screen. Choose your flock size and controls, then have each seat check in.</p><p>Practice each game before the countdown. Choose 3–10 rounds per match. Four players finish with doubles and six finish with trios.</p><p>Individual places earn +10, +9, +8, +7, +6 and +5 in order. Winning teammates earn +10 each and runners-up earn +9 each. Tied places play Golden Grain. An exact final tie shares the points. Your seat number and symbol stay with you all match.</p></div>' +
       btn("close", "Got it", "primary"),
   );
 }
@@ -445,7 +460,7 @@ function settings() {
     `<label class="switch-row"><span>${label}</span><input id="${id}" type="checkbox" role="switch" ${on ? "checked" : ""}></label>`;
   modal(
     "Settings",
-    `<fieldset class="setting-group"><legend>Sound &amp; timing</legend><label class="volume-row" for="music">Music <output id="music-val">${Math.round(prefs.music * 100)}%</output></label><input id="music" type="range" min="0" max="1" step=".05" value="${prefs.music}"><label class="volume-row" for="volume">Effects <output id="fx-val">${Math.round(prefs.volume * 100)}%</output></label><input id="volume" type="range" min="0" max="1" step=".05" value="${prefs.volume}"><label class="setting-row">Band input offset <span><input id="offset" type="number" min="-400" max="400" value="${prefs.offset}"> ms</span></label></fieldset>
+    `<button data-act="help">How to Play</button><fieldset class="setting-group"><legend>Sound &amp; timing</legend><label class="volume-row" for="music">Music <output id="music-val">${Math.round(prefs.music * 100)}%</output></label><input id="music" type="range" min="0" max="1" step=".05" value="${prefs.music}"><label class="volume-row" for="volume">Effects <output id="fx-val">${Math.round(prefs.volume * 100)}%</output></label><input id="volume" type="range" min="0" max="1" step=".05" value="${prefs.volume}"><label class="setting-row">Band input offset <span><input id="offset" type="number" min="-400" max="400" value="${prefs.offset}"> ms</span></label></fieldset>
   <fieldset class="setting-group"><legend>Display</legend>${switches("motion", "Reduced motion", prefs.reduced)}${testSite && (fill || n === 1) ? switches("debug", "Tracking overlay", debug) : ""}</fieldset>
   <fieldset class="setting-group"><legend>Player controls</legend>${seats()
     .map(
@@ -494,23 +509,28 @@ function labPicker() {
 }
 function lobby() {
   return (
-    '<div class="grid"><section class="poster"><div class="sky"><div class="hero-layers" aria-hidden="true">' +
-    hero +
-    '</div><div class="titleblock"><span class="flag">Local party arcade</span><h1 class="word"><span>FLOCK</span><i>FRENZY</i></h1></div></div><div class="ticket"><div><strong>2–6</strong><small>PLAYERS</small></div><div><strong>10</strong><small>MINIGAMES</small></div><div><strong>3</strong><small>ROUNDS</small></div></div></section><section class="panel"><div class="eyebrow">Match setup</div><h1>Gather your flock</h1><h3>How many players?</h3><div class="counts" style="--choices:' +
+    '<section class="yard-sign"><h1>Gather your flock</h1><h3>Players</h3><div class="counts" style="--choices:' +
     (testSite ? 6 : 5) +
     '">' +
     (testSite ? [1, 2, 3, 4, 5, 6] : [2, 3, 4, 5, 6])
       .map((k) => btn("n" + k, "" + k, "num " + (n === k ? "selected" : "")))
       .join("") +
-    '</div><p class="format">✦ &nbsp; ' +
-    format() +
-    "</p>" +
+    "</div>" +
+    (n === 1
+      ? ""
+      : '<div class="round-setting"><h3>Rounds</h3><div class="stepper" role="group" aria-label="Rounds"><button data-act="fewer" aria-label="Fewer rounds" ' +
+        (prefs.rounds === 3 ? "disabled" : "") +
+        '>−</button><output aria-live="polite">' +
+        prefs.rounds +
+        '</output><button data-act="more" aria-label="More rounds" ' +
+        (prefs.rounds === 10 ? "disabled" : "") +
+        ">+</button></div></div>") +
     (host >= 0 && groupSize === n
       ? "<p>" + hostNotice + " " + btn("change-host", "Change host") + "</p>"
       : "") +
     labPicker() +
     (testSite ? cpuPicker() : "") +
-    '<h3>Choose your controls</h3><div class="modes">' +
+    '<div class="controls-label"><h3>Controls</h3><button id="help">How to Play</button></div><div class="modes">' +
     btn(
       "pads",
       icon("keys") + "Touch / keys",
@@ -522,9 +542,12 @@ function lobby() {
       mode === "camera" ? "selected" : "",
     ) +
     "</div>" +
+    '<p class="yard-format">' +
+    format() +
+    "</p>" +
     btn("ready", "Ready check <span>➜</span>", "primary start") +
     (archived ? btn("standings", "Last match standings") : "") +
-    "</section></div>"
+    "</section>"
   );
 }
 const pad = (i: number, small: string) =>
@@ -705,6 +728,9 @@ function render() {
     html = panel(
       heading(
         (ids.length > 1 ? "Match " + matchNo + " · " : "") +
+          (ids.length > 1
+            ? "Round " + (round + 1) + " of " + ids.length + " · "
+            : "") +
           "Ready check · " +
           hostNotice,
         d().name,
@@ -801,7 +827,10 @@ function render() {
   if (phase === "gold" && gold?.contest) {
     const group = gold.contest;
     html = panel(
-      heading("SUDDEN DEATH", "Golden Grain") +
+      heading(
+        "SUDDEN DEATH · Round " + (round + 1) + " of " + ids.length,
+        "Golden Grain",
+      ) +
         "<p>" +
         (d().format
           ? "Team victory · Amber vs Clover"
@@ -842,7 +871,9 @@ function render() {
     html = panel(
       heading(
         (ids.length > 1 ? "Match " + matchNo + " · " : "") +
-          (final ? "Final scoreboard" : "Round " + (round + 1) + " results"),
+          (final
+            ? "Final scoreboard"
+            : "Round " + (round + 1) + " of " + ids.length + " results"),
         final
           ? testSite && n === 1
             ? "Solo test complete"
@@ -942,7 +973,9 @@ function render() {
   }
   if (mode === "camera" && host >= 0 && menuPhase())
     html += '<p class="host-help" id="host-help"></p>';
-  app.innerHTML = html;
+  document.body.classList.toggle("in-yard", phase === "lobby");
+  if (phase === "lobby") mountYard(app, html, n, prefs.reduced);
+  else app.innerHTML = html;
   if (
     mode === "camera" &&
     (["ready", "register"].includes(phase) || [0, 5].includes(g.id))
@@ -961,7 +994,7 @@ function render() {
     }
   }
   sync();
-  const h = app.querySelector("h1");
+  const h = phase === "lobby" ? null : app.querySelector("h1");
   if (h) {
     h.tabIndex = -1;
     h.focus({ preventScroll: true });
@@ -1175,7 +1208,7 @@ function startMatch() {
       ? [standalone]
       : testSite && n === 1
         ? [testGame]
-        : randomForGroup().bags.draw(n);
+        : randomForGroup().bags.draw(n, prefs.rounds);
   prior = ids.length === 1 ? [] : [...(session?.totals ?? [])];
   matchNo = ids.length === 1 ? 1 : (session?.number ?? 0) + 1;
   seeds = ids.map(() => Math.floor(randomForGroup().course() * 4294967296));
@@ -1729,8 +1762,16 @@ for (const k of ["pointerup", "pointercancel", "lostpointercapture"])
   app.addEventListener(k, (e) => up("p" + (e as PointerEvent).pointerId));
 document.addEventListener("click", (e) => {
   const b = (e.target as Element).closest<HTMLButtonElement>("button");
-  if (!b || e.detail > 1) return;
+  if (!b) return;
   const a = b.dataset.act;
+  if (
+    e.detail > 1 &&
+    !(
+      phase === "lobby" &&
+      (a === "more" || a === "fewer" || /^n[1-6]$/.test(a ?? ""))
+    )
+  )
+    return;
   if (a === "enter") {
     if (phase !== "intro" || !titleElapsed || !titleLoaded) return;
     mixer.start();
@@ -1790,7 +1831,17 @@ document.addEventListener("click", (e) => {
     save();
     return;
   }
-  if (b.id === "help") {
+  if (phase === "lobby" && (a === "fewer" || a === "more") && n > 1) {
+    prefs.rounds = roundCount(prefs.rounds + (a === "more" ? 1 : -1));
+    save();
+    render();
+    const next =
+      app.querySelector<HTMLButtonElement>('[data-act="' + a + '"]:enabled') ??
+      app.querySelector<HTMLButtonElement>(".stepper button:enabled");
+    next?.focus();
+    return;
+  }
+  if (b.id === "help" || a === "help") {
     pause();
     modalHelp();
     return;
@@ -1873,13 +1924,17 @@ document.addEventListener("click", (e) => {
     humanCount = Math.min(humanCount, n);
     primarySeat = Math.min(primarySeat, n - 1);
     render();
-    app.querySelector(".num.selected")?.classList.add("picked");
+    app
+      .querySelector<HTMLButtonElement>(".num.selected")
+      ?.focus({ preventScroll: true });
     return;
   }
   if (a === "pads" || a === "camera") {
     mode = a;
     render();
-    app.querySelector(".modes .selected")?.classList.add("picked");
+    app
+      .querySelector<HTMLButtonElement>(".modes .selected")
+      ?.focus({ preventScroll: true });
     return;
   }
   if (a === "standings" && archived) {
@@ -1926,7 +1981,10 @@ document.addEventListener("click", (e) => {
       ["again", "continue-match", "confirm-reset"].includes(a ?? ""))
   ) {
     registrationReturn = "ready";
-    if (a === "ready") standalone = null;
+    if (a === "ready") {
+      departYard(app, prefs.reduced);
+      standalone = null;
+    }
     resuming = false;
     ids = [];
     continuing = false;
