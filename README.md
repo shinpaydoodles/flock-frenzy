@@ -79,7 +79,7 @@ npm run build
 npm run preview
 ```
 
-Deploy the entire `dist/` directory to a static HTTPS host. The included Vercel configuration uses `npm run build` and publishes `dist/`. Keep the models and WebAssembly files with the site. The dev and build commands copy the inference runtime from the pinned MediaPipe package and verify the model checksums.
+Deploy the entire `dist/` directory to a static HTTPS host. The production Vercel project uses `npm run build` and publishes `dist/`. Keep the models and WebAssembly files with the site. The dev and build commands copy the inference runtime from the pinned MediaPipe package and verify the model checksums.
 
 ## Project guide
 
@@ -103,7 +103,7 @@ Run `npm run art` to regenerate the vector artwork and game cards. Run `python s
 
 Choose 4 total seats for a doubles finale, 6 for trios, or 2 for a quick individual match. Use **Game Lineup → Play this game** to try a specific eligible game. Select **1** in setup to use the separate solo practice picker. **Force a tied ranking** exercises Golden Grain after a round. Add `?seed=2` on test for a reproducible draw and CPU run.
 
-Build the test target locally with `npm run build:test`, then run `npm run preview -- --outDir dist-test`. The dedicated test project is deployed from a clean source copy by `scripts/deploy-test.ps1`. Test features are selected at compile time.
+Build the test target locally with `npm run build:test`, then run `npm run preview -- --outDir dist-test`. Push to `staging` to update the dedicated test site. Its Vercel project uses `npm run build:test` and publishes `dist-test/`. After testing, open a pull request from `staging` into `main` to promote the changes. `scripts/deploy-test.ps1` also supports manual test deployments. Test features are selected at compile time.
 
 ### Verification
 

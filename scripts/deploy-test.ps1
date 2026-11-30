@@ -15,8 +15,8 @@ try {
     $linked = Get-Content -Raw .vercel/project.json | ConvertFrom-Json
     if ($linked.projectName -ne $project -or $linked.orgId -ne 'team_v10uPvss4Zwnkygu0vSAB7Es') {throw 'Unexpected Vercel target.'}
     $config = Get-Content -Raw vercel.json | ConvertFrom-Json
-    $config.buildCommand = 'npm run build:test'
-    $config.outputDirectory = 'dist-test'
+    $config | Add-Member -Force -NotePropertyName buildCommand -NotePropertyValue 'npm run build:test'
+    $config | Add-Member -Force -NotePropertyName outputDirectory -NotePropertyValue 'dist-test'
     [IO.File]::WriteAllText((Join-Path $stage 'vercel.json'), ($config | ConvertTo-Json))
     $revision = (git -C $root rev-parse HEAD).Trim()
     npx --yes vercel deploy --meta "sourceRevision=$revision" --prod --scope $team --yes
