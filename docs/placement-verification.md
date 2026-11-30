@@ -28,4 +28,4 @@ The browser selected four seats and entered through Ready check. Seed 102 drew R
 | Passed | Test-server CPU flow | `cpu-session.mjs` completed all ten standalones, both doubles finales, forced ties, score carryover and reset through the test build. |
 | Unverified | Physical hardware | Real iPhone Safari audio, a physical webcam playtest, six simultaneous people on camera, and real edge-seat gesture control require on-device playtests. Browser viewport and landmark fixtures cover software behavior. |
 
-Run `npm test`, `npm run build`, and `npm run test:release` to reproduce the unit and HTTPS browser checks. Build the test target with `npm run build:test`, serve `dist-test/`, and set `BASE_URL` to that origin for `node tests/cpu-session.mjs`.
+In a developer checkout with the local-only test suite, run `npm test`, `npm run build`, and `npm run test:release` to reproduce the unit and HTTPS browser checks. Build the test target with `npm run build:test`, serve `dist-test/`, and set `BASE_URL` to that origin for `node tests/cpu-session.mjs`.
