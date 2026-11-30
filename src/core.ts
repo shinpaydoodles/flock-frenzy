@@ -42,19 +42,27 @@ export class Bags {
     return match;
   }
 }
-export type Outcome = { metric: string; order: number[]; resolution?: string };
+export type Outcome = {
+  metric: string;
+  order: number[];
+  rawOrder?: number[];
+  resolution?: string;
+};
 export function compare(a: number[], b: number[]) {
   for (let i = 0; i < a.length; i++)
     if (a[i] !== b[i]) return Math.sign(b[i] - a[i]);
   return 0;
 }
 export function points(rows: Outcome[], team = false) {
-  if (rows.length === 1) return [10];
+  const teamSize = team ? rows.length / 2 : 1;
   return rows.map((r) => {
-    const better = rows.filter((s) => compare(s.order, r.order) < 0).length,
-      tied = rows.filter((s) => !compare(s.order, r.order)).length;
-    if (team) return better === 0 ? (tied === rows.length ? 5 : 10) : 0;
-    return 10 * (1 - (better + (tied - 1) / 2) / (rows.length - 1));
+    const ahead =
+      rows.filter((other) => compare(other.order, r.order) < 0).length /
+      teamSize;
+    const tied =
+      rows.filter((other) => compare(other.order, r.order) === 0).length /
+      teamSize;
+    return 10 - ahead - (tied - 1) / 2;
   });
 }
 export class Ledger {

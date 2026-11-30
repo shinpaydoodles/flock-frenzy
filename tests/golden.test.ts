@@ -36,9 +36,13 @@ function run(
 }
 test("precise raw ranks, unchanged first and independent second-place resolution", () => {
   assert.deepEqual(run([0.100000001, 0.1], false, () => null).contests, []);
-  const r = run([6, 4, 4, 0], false, (i) => 100 * i);
+  const r = run([6, 4, 4, 0], false, (i) => 300 - 100 * i);
   assert.deepEqual(r.contests, [[1, 2]]);
-  assert.deepEqual(r.pts.map(Math.round), [10, 7, 3, 0]);
+  assert.deepEqual(
+    r.rows.map((row) => row.rawOrder),
+    [[6], [4], [4], [0]],
+  );
+  assert.deepEqual(r.pts, [10, 8, 9, 7]);
   const ledger = new Ledger();
   ledger.record(0, r.rows, false, []);
   ledger.record(0, r.rows, false, []);
@@ -58,23 +62,23 @@ test("multiple places, six-way tie, only unresolved finalists, all misses termin
   );
   const r = run([0, 0, 0, 0, 0, 0], false, () => null);
   assert.equal(r.contests.length, 2);
-  assert.deepEqual(r.pts, Array(6).fill(5));
+  assert.deepEqual(r.pts, Array(6).fill(7.5));
 });
 test("false start forfeits the cue, extra taps ignored; teams aggregate every seat", () => {
   assert.deepEqual(
     run([0, 0], false, (i, c) => (i === 0 && c === 1 ? -1 : i === 0 ? 10 : 500))
       .pts,
-    [0, 10],
+    [9, 10],
   );
   for (const n of [4, 6]) {
     const r = run(Array(n).fill(0), true, (i) => (i === 0 ? null : 100));
     assert.deepEqual(r.pts, [
-      ...Array(n / 2).fill(0),
+      ...Array(n / 2).fill(9),
       ...Array(n / 2).fill(10),
     ]);
     assert.deepEqual(
       run(Array(n).fill(1), true, () => 120).pts,
-      Array(n).fill(5),
+      Array(n).fill(9.5),
     );
   }
 });

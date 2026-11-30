@@ -25,6 +25,12 @@ try {
       }
     };
     window.music = [];
+    window.effects = 0;
+    const startEffect = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args) {
+      window.effects++;
+      return startEffect.apply(this, args);
+    };
     const connect = AudioNode.prototype.connect;
     AudioNode.prototype.connect = function (...args) {
       if (this instanceof AudioBufferSourceNode) this.testBus = args[0];
@@ -86,7 +92,7 @@ try {
       .locator("tbody tr")
       .evaluateAll((rows) =>
         rows.map((r) => [
-          r.cells[0].innerText,
+          r.cells[1].innerText,
           Number(r.cells[r.cells.length - 1].innerText),
         ]),
       );
@@ -264,7 +270,7 @@ try {
   await winCues("d");
   assert.deepEqual(
     (await resultValues()).map((r) => r[1]),
-    [10, 6.7, 3.3, 0],
+    [10, 9, 8, 7],
   );
   await click("next");
   await click("lobby");
@@ -273,13 +279,35 @@ try {
     [6, 9],
   ]) {
     await standalone(count, game);
+    if (game === 9) {
+      await p.waitForFunction(
+        () =>
+          music
+            .filter((x) => x.live)
+            .every((x) => x.node.testBus.gain.value < 0.01),
+        null,
+        { polling: 40 },
+      );
+      await p.waitForTimeout(300);
+      const before = await p.evaluate(() => effects);
+      await step(1.3);
+      assert.ok(
+        (await p.evaluate(() => effects)) > before,
+        "Band chart beats played",
+      );
+      await p.locator("#mute").evaluate((b) => b.click());
+      const muted = await p.evaluate(() => effects);
+      await step(2);
+      assert.equal(await p.evaluate(() => effects), muted);
+      await p.locator("#mute").evaluate((b) => b.click());
+    }
     await step(80, "#gold-cue");
     assert.match(await p.locator("main").innerText(), /Team victory/);
     assert.equal(await p.locator(".grain-pad").count(), count);
     await winCues("asdjkl"[count - 1]);
     assert.deepEqual(
       (await resultValues()).map((r) => r[1]),
-      [...Array(count / 2).fill(10), ...Array(count / 2).fill(0)],
+      [...Array(count / 2).fill(10), ...Array(count / 2).fill(9)],
     );
     await click("next");
     await click("lobby");

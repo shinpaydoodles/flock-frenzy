@@ -34,7 +34,7 @@ Camera inference runs on the device. Open the game over HTTPS or desktop localho
 | 4 | Two individual games, then P1/P2 versus P3/P4 in doubles |
 | 6 | Two individual games, then P1–P3 versus P4–P6 in trios |
 
-Each format has a shuffled pool. Camera and touch use the same draw, and playing a standalone round preserves the random match history. Individual placement points run from 10 for first to 0 for last, with evenly spaced awards between them. In a team finale, each winning teammate earns 10.
+Each format has a shuffled pool. Camera and touch use the same draw, and playing a standalone round preserves the random match history. Individual places earn **+10, +9, +8, +7, +6, +5**, using only the places occupied. In a team game every winner earns **+10** and every runner-up **+9**. An unresolved tie shares the average of the occupied awards. The round board separates the raw game result from points earned and running total. The host advances to the next round or final standings. Equal totals share the same overall rank.
 
 **Golden Grain** settles ties within the current round. Only the players tied for a placement compete, or both original teams if a finale is drawn. Wait for the gold cue, then peck, tap, or press. An early strike forfeits that cue. After three cues, valid hits decide the order, followed by total reaction time. Any remaining tie gets one final cue. An exact tie then shares the available points.
 

@@ -26,7 +26,10 @@ export class GoldenGrain {
   private rng: () => number;
   constructor(raw: Outcome[], team: boolean, rng: () => number) {
     this.rng = rng;
-    this.rows = raw.map((r) => ({ ...r, order: [...r.order] }));
+    this.rows = raw.map((r) => ({
+      ...r,
+      rawOrder: [...(r.rawOrder ?? r.order)],
+    }));
     const seats = raw.map((_, i) => i),
       units = team
         ? [seats.slice(0, seats.length / 2), seats.slice(seats.length / 2)]

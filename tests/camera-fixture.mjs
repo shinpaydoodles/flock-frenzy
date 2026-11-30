@@ -31,13 +31,16 @@ export async function cameraFixture(p, n, failHand = true) {
         lost: -1,
         liveHands: 0,
         clicks: 0,
+        nextClicks: 0,
+        target: "begin",
       };
       document.addEventListener("click", (e) => {
+        if (e.target.closest("[data-act=next]")) sim.nextClicks++;
         if (e.target.closest("[data-act=begin]")) sim.clicks++;
       });
       function aimed() {
         const rect = document
-          .querySelector("[data-act=begin]")
+          .querySelector("[data-act=" + sim.target + "]")
           ?.getBoundingClientRect();
         const sx = rect ? (rect.left + rect.width / 2) / innerWidth : 0.48,
           sy = rect ? (rect.top + rect.height / 2) / innerHeight : 0.5;
@@ -114,6 +117,21 @@ export async function cameraFixture(p, n, failHand = true) {
                     y: a.y + 0.08,
                     visibility: 1,
                   };
+                if (sim.pose !== undefined) {
+                  const spread = sim.pose === 3;
+                  for (const wrist of [15, 16]) {
+                    const shoulder = body[wrist - 4];
+                    const raised =
+                      sim.pose === 0 || sim.pose === (wrist === 15 ? 1 : 2);
+                    body[wrist] = {
+                      x:
+                        shoulder.x +
+                        (spread ? (wrist === 15 ? 0.08 : -0.08) : 0),
+                      y: spread ? 0.51 : raised ? 0.38 : 0.66,
+                      visibility: 1,
+                    };
+                  }
+                }
                 poses.push(body);
               }
               data = { kind: "frame", t: msg.t, poses: poses.reverse() };

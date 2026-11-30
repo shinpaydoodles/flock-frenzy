@@ -150,7 +150,14 @@ async function scenario(game, n, failHand = false) {
       await set("dy", Array(n).fill(0));
       await set("lost", -1);
       await p.locator("tbody").waitFor({ timeout: 45000 });
-      await click("next");
+      if (n === 2) {
+        await set("target", "next");
+        await set("point", true);
+        await p.locator("[data-act=again]").waitFor();
+        await p.waitForTimeout(950);
+        assert.equal(await p.evaluate(() => sim.nextClicks), 1);
+        await set("point", false);
+      } else await click("next");
       await click("again");
       await p.waitForFunction(
         () => document.querySelector("[data-act=begin]")?.disabled === false,

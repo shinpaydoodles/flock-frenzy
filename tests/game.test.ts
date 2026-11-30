@@ -32,7 +32,7 @@ test("all ten end, zero-input ties, terminal actions inert, seeded scores repeat
     assert.ok(g.done);
     const result = outcome(catalog[id], g);
     assert.deepEqual(result, outcome(catalog[id], h));
-    assert.ok(points(result, id >= 6).every((p) => Math.abs(p - 5) < 1e-7));
+    assert.ok(points(result, id >= 6).every((p) => Math.abs(p - 9.5) < 1e-7));
     press(g, 0);
     assert.deepEqual(result, outcome(catalog[id], g));
   }
@@ -249,4 +249,35 @@ test("band nearest unique notes, all four phrase bonuses, miss and shared chart"
   assert.equal(h.team[0].score, 1);
   run(h, 2);
   assert.ok(h.chart.some((n) => n.hit[1] === 0));
+});
+
+test("all ten raw comparators including rounded race ties and unfinished progress", () => {
+  for (const [id, def] of catalog.entries()) {
+    const g = game(id),
+      team = !!def.format,
+      opponents = team ? g.team : g.seats;
+    const [a, b] = opponents;
+    const awards = () => points(outcome(def, g), team);
+    if (id === 1 || id === 7) {
+      a.finish = 10.002;
+      b.finish = 10.004;
+      const rows = outcome(def, g);
+      assert.equal(rows[0].metric, rows[team ? g.n / 2 : 1].metric);
+      assert.equal(awards()[0], 10);
+      a.finish = 0;
+      assert.equal(awards()[0], 9);
+      b.finish = 0;
+      a.dist = 19;
+      b.dist = 18;
+      assert.equal(awards()[0], 10);
+      if (id === 7) {
+        g.team[1].gate++;
+        assert.equal(awards()[0], 9);
+      }
+    } else {
+      a.score = 0;
+      b.score = 4;
+      assert.equal(awards()[0], id === 3 ? 10 : 9, def.name);
+    }
+  }
 });

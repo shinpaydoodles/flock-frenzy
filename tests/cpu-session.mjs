@@ -58,7 +58,7 @@ try {
     const totals = await rows.evaluateAll((rows) =>
       Object.fromEntries(
         rows.map((r) => [
-          r.cells[0].innerText.match(/P\d+/)[0],
+          r.cells[1].innerText.match(/P\d+/)[0],
           Number(r.cells[r.cells.length - 1].innerText),
         ]),
       ),
@@ -82,7 +82,7 @@ try {
         (sum, k) => sum + totals[k] - (prior[k] || 0),
         0,
       );
-      assert.ok(Math.abs(delta - 20) < 0.21, String(delta));
+      assert.equal(delta, round === 2 ? 38 : 34);
       prior = totals;
     }
     if (match === 0) await click("continue-match");

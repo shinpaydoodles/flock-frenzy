@@ -1412,3 +1412,43 @@ header [hidden] {
 .grain-pad:active img {
   transform: translateY(3px);
 }
+
+.scores .tie-note {
+  display: block;
+  color: #536653;
+}
+.scores td[rowspan] {
+  vertical-align: middle;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .scores {
+    padding: 6px 12px;
+  }
+  .scores .gamehead {
+    margin: 0;
+  }
+  .scores h1 {
+    font-size: 22px;
+    margin: 0;
+  }
+  .scores .stats {
+    font-size: 14px;
+    line-height: 1.1;
+  }
+  .scores .stats th,
+  .scores .stats td {
+    padding: 3px 5px;
+  }
+  .scores .tie-note {
+    display: inline;
+    margin-left: 0.4em;
+    font-size: 11px;
+  }
+  .scores .actions {
+    margin: 4px 0 0;
+  }
+  .scores .actions button {
+    padding: 4px 10px;
+    min-height: 32px;
+  }
+}

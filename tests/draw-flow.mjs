@@ -9,6 +9,9 @@ try {
     [1, "Greedy Gull"],
     [2, "Rice Peck"],
     [3, "Cloud Courier"],
+    [6, "Photo Flock"],
+    [9, "Chicken Census"],
+    [10, "Egg on a Spoon"],
   ]) {
     for (const mode of ["pads", "camera"]) {
       const p = await browser.newPage({ ignoreHTTPSErrors: true });
@@ -34,10 +37,18 @@ try {
 
       if (mode === "camera") {
         await p.waitForTimeout(400);
-        await p.evaluate((isRice) => {
-          if (isRice) sim.dy = [0.1, 0.1];
+        await p.evaluate((seed) => {
+          const prompt = document.querySelector(".pad small").textContent;
+          if (seed === 6)
+            sim.pose = [
+              "Raise both wings",
+              "Raise your left wing",
+              "Raise your right wing",
+              "Spread both wings",
+            ].indexOf(prompt);
+          if (seed === 2 || prompt.includes("Dip")) sim.dy = [0.1, 0.1];
           else sim.wing = [true, true];
-        }, seed === 2);
+        }, seed);
         await p.waitForTimeout(400);
         await p.evaluate(() => {
           sim.dy = [0, 0];

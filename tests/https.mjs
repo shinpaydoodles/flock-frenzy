@@ -86,6 +86,7 @@ try {
   for (const test of [
     "opening",
     "session-flow",
+    "ranking-flow",
     "draw-flow",
     "browser",
     "camera",

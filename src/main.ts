@@ -120,15 +120,20 @@ let n = testSite ? 1 : 2,
   resuming = false,
   photo: HTMLCanvasElement | undefined,
   photoAt = -1;
-const seed = () => crypto.getRandomValues(new Uint32Array(1))[0],
-  sessionSeed =
-    testSite &&
-    params.has("seed") &&
-    Number.isFinite(Number(params.get("seed")))
-      ? Number(params.get("seed"))
-      : seed(),
-  courseRandom = random(sessionSeed ^ 0x50334a),
-  bags = matchBags(sessionSeed);
+function matchRandom(seed: number) {
+  return {
+    bags: matchBags(seed),
+    course: random(seed ^ 0x50334a),
+    gold: random(seed ^ 0xbefafe),
+  };
+}
+const sharedRandom = matchRandom(crypto.getRandomValues(new Uint32Array(1))[0]);
+const seededPractice =
+  testSite && params.has("seed") && Number.isFinite(Number(params.get("seed")))
+    ? matchRandom(Number(params.get("seed")))
+    : undefined;
+const randomForGroup = () =>
+  seededPractice && (fill || n === 1) ? seededPractice : sharedRandom;
 const d = () => (ids.length ? catalog[ids[round]] : rice);
 const seats = () => Array.from({ length: n }, (_, i) => i),
   who = (i: number) =>
@@ -203,9 +208,12 @@ function cpuPicker() {
           .join(" · ") +
         "</p>"
       : "") +
-    '<label><input type="checkbox" id="force-tie" ' +
-    (forceTie ? "checked" : "") +
-    "> Force a tied ranking for Golden Grain practice</label></fieldset>"
+    (fill
+      ? '<label><input type="checkbox" id="force-tie" ' +
+        (forceTie ? "checked" : "") +
+        "> Force a tied ranking for Golden Grain practice</label>"
+      : "") +
+    "</fieldset>"
   );
 }
 let keyTest = false,
@@ -245,7 +253,7 @@ let gold: GoldenGrain | undefined,
   goldFreeze: number | undefined,
   goldPractice = false;
 const goldPracticed = new Set<number>();
-const goldRng = random(sessionSeed ^ 0xbefafe);
+const goldRng = () => randomForGroup().gold();
 function participating(i: number) {
   return !!gold?.participants.includes(testSite && n === 1 ? testSeat : i);
 }
@@ -412,6 +420,8 @@ function change(p: string) {
 function btn(a: string, t: string, cls = "") {
   return '<button data-act="' + a + '" class="' + cls + '">' + t + "</button>";
 }
+const ordinal = (place: number) =>
+  place + (["st", "nd", "rd"][place - 1] ?? "th");
 function panel(html: string, cls = "") {
   return '<section class="arena ' + cls + '">' + html + "</section>";
 }
@@ -425,7 +435,7 @@ function modalHelp() {
   mixer.scene("lobby", false);
   modal(
     "How to play",
-    '<div class="helpbody"><p>Gather 2–6 players around one screen. Choose your flock size and controls, then have each seat check in.</p><p>Practice each game before the countdown. Three rounds decide the match. Four players finish with doubles and six finish with trios.</p><p>Each round is worth up to 10 points. Tied places play Golden Grain. An exact final tie shares the points. Your seat number and symbol stay with you all match.</p></div>' +
+    '<div class="helpbody"><p>Gather 2–6 players around one screen. Choose your flock size and controls, then have each seat check in.</p><p>Practice each game before the countdown. Three rounds decide the match. Four players finish with doubles and six finish with trios.</p><p>Individual places earn +10, +9, +8, +7, +6 and +5 in order. Winning teammates earn +10 each and runners-up earn +9 each. Tied places play Golden Grain. An exact final tie shares the points. Your seat number and symbol stay with you all match.</p></div>' +
       btn("close", "Got it", "primary"),
   );
 }
@@ -436,7 +446,7 @@ function settings() {
   modal(
     "Settings",
     `<fieldset class="setting-group"><legend>Sound &amp; timing</legend><label class="volume-row" for="music">Music <output id="music-val">${Math.round(prefs.music * 100)}%</output></label><input id="music" type="range" min="0" max="1" step=".05" value="${prefs.music}"><label class="volume-row" for="volume">Effects <output id="fx-val">${Math.round(prefs.volume * 100)}%</output></label><input id="volume" type="range" min="0" max="1" step=".05" value="${prefs.volume}"><label class="setting-row">Band input offset <span><input id="offset" type="number" min="-400" max="400" value="${prefs.offset}"> ms</span></label></fieldset>
-  <fieldset class="setting-group"><legend>Display</legend>${switches("motion", "Reduced motion", prefs.reduced)}${testSite ? switches("debug", "Tracking overlay", debug) : ""}</fieldset>
+  <fieldset class="setting-group"><legend>Display</legend>${switches("motion", "Reduced motion", prefs.reduced)}${testSite && (fill || n === 1) ? switches("debug", "Tracking overlay", debug) : ""}</fieldset>
   <fieldset class="setting-group"><legend>Player controls</legend>${seats()
     .map(
       (i) =>
@@ -751,8 +761,8 @@ function render() {
             controls() +
             '</p><div class="info">Practice round · ' +
             (!d().format
-              ? "First place earns 10 points. Tied places play Golden Grain. An exact final tie shares the points."
-              : "Winning teammates earn 10 each. A draw earns 5 each.") +
+              ? "Places earn +10 through +5 in order. Tied places play Golden Grain. An exact final tie shares the points."
+              : "Winning teammates earn +10 each. Runners-up earn +9 each. An unresolved draw earns +9.5 each.") +
             "</div>"
           : "") +
         '<div class="hud" id="hud"></div><canvas class="stage" aria-label="Game field"></canvas>' +
@@ -795,8 +805,10 @@ function render() {
         "<p>" +
         (d().format
           ? "Team victory · Amber vs Clover"
-          : "Placement " +
-            group.place +
+          : "Places " +
+            ordinal(group.place) +
+            "–" +
+            ordinal(group.place + group.units.length - 1) +
             " · " +
             gold.participants.map(who).join(" / ")) +
         "</p><p>Peck, tap your grain, or press your key when it turns gold. An early strike forfeits the cue.</p>" +
@@ -839,24 +851,14 @@ function render() {
               win.map(who).join(" & ")
           : d().name,
       ) +
-        "<p>" +
-        (final
-          ? ids.length === 1
-            ? "One round complete."
-            : "Three rounds of flock rivalry, all tallied up."
-          : g.id === 1 || g.id === 7
-            ? "Finishers lead. Unfinished racers rank by progress."
-            : !!d().format
-              ? "Winning teammates earn 10 each. Draws earn 5 each."
-              : "Golden Grain settles tied placements. An exact final tie shares the available points.") +
-        '</p><table class="stats"><thead><tr><th>Seat</th>' +
+        '<table class="stats"><thead><tr><th>Place</th><th>Player</th>' +
         (final
           ? ids.map((_, j) => "<th>R" + (j + 1) + "</th>").join("")
-          : "<th>Result</th><th>Rank</th><th>Prior</th><th>Points</th>") +
-        (final && ids.length > 1
-          ? "<th>This match</th><th>Session total</th>"
-          : "<th>Total</th>") +
-        "</tr></thead><tbody>" +
+          : "<th>Raw result</th><th>Points earned</th>") +
+        (final && ids.length > 1 ? "<th>This match</th>" : "") +
+        "<th>" +
+        (ids.length === 1 ? "Standalone total" : "Running total") +
+        "</th></tr></thead><tbody>" +
         g.seats
           .map((_, i) => i)
           .sort((a, b) =>
@@ -864,11 +866,14 @@ function render() {
               ? tot[b] - tot[a]
               : compare(rec.rows[a].order, rec.rows[b].order),
           )
-          .map(
-            (i) =>
-              ((final ? win.includes(i) : rec.pts[i] === Math.max(...rec.pts))
-                ? '<tr class="victor"><td>✦ '
-                : "<tr><td>") +
+          .map((i) => {
+            const teamSize = !final && d().format ? g.n / 2 : 1;
+            const ahead = final
+              ? tot.filter((v) => v > tot[i]).length
+              : rec.rows.filter((r) => compare(r.order, rec.rows[i].order) < 0)
+                  .length / teamSize;
+            const place = ahead + 1;
+            const player =
               symbols[i] +
               " " +
               who(i) +
@@ -876,36 +881,47 @@ function render() {
                 ? i === testSeat
                   ? " · You"
                   : " · Simulated"
-                : "") +
-              (!!d().format && !final ? "<br>" + esc(rec.roles[i]) : "") +
+                : "");
+            const team =
+              teamSize > 1 ? (i < teamSize ? "Amber" : "Clover") : "";
+            const row = rec.rows[i];
+            const metric =
+              i % teamSize === 0
+                ? '<td rowspan="' +
+                  teamSize +
+                  '">' +
+                  (team ? "<strong>" + team + "</strong> · " : "") +
+                  esc(row.metric) +
+                  (row.resolution
+                    ? '<small class="tie-note" title="' +
+                      esc(row.resolution) +
+                      '">Golden Grain</small>'
+                    : "") +
+                  "</td>"
+                : "";
+            return (
+              '<tr data-player="' +
+              i +
+              '" class="' +
+              (place === 1 ? "victor" : "") +
+              '"><td>' +
+              ordinal(place) +
+              "</td><td>" +
+              player +
               "</td>" +
               (final
                 ? [...ledger.rounds.values()]
-                    .map((r) => "<td>" + r.pts[i].toFixed(1) + "</td>")
+                    .map((r) => "<td>+" + r.pts[i] + "</td>")
                     .join("")
-                : "<td>" +
-                  rec.rows[i].metric +
-                  (rec.rows[i].resolution
-                    ? "<br><small>" + rec.rows[i].resolution + "</small>"
-                    : "") +
-                  "</td><td>" +
-                  (1 +
-                    rec.rows.filter(
-                      (r) => compare(r.order, rec.rows[i].order) < 0,
-                    ).length /
-                      (!!d().format ? g.n / 2 : 1)) +
-                  "</td><td>" +
-                  (tot[i] - rec.pts[i]).toFixed(1) +
-                  "</td><td>+" +
-                  rec.pts[i].toFixed(1) +
-                  "</td>") +
+                : metric + "<td>+" + rec.pts[i] + "</td>") +
               (final && ids.length > 1
-                ? "<td>" + ledger.total(i).toFixed(1) + "</td>"
+                ? "<td>" + ledger.total(i) + "</td>"
                 : "") +
               "<td>" +
-              tot[i].toFixed(1) +
-              "</td></tr>",
-          )
+              tot[i] +
+              "</td></tr>"
+            );
+          })
           .join("") +
         '</tbody></table><div class="actions">' +
         (final
@@ -917,10 +933,11 @@ function render() {
             btn("lobby", "Back to lobby")
           : btn(
               "next",
-              round + 1 === ids.length ? "Final scoreboard" : "Next round",
+              round + 1 === ids.length ? "View final standings" : "Continue",
               "primary",
             )) +
         "</div>",
+      "scores",
     );
   }
   if (mode === "camera" && host >= 0 && menuPhase())
@@ -1158,10 +1175,10 @@ function startMatch() {
       ? [standalone]
       : testSite && n === 1
         ? [testGame]
-        : bags.draw(n);
+        : randomForGroup().bags.draw(n);
   prior = ids.length === 1 ? [] : [...(session?.totals ?? [])];
   matchNo = ids.length === 1 ? 1 : (session?.number ?? 0) + 1;
-  seeds = ids.map(() => Math.floor(courseRandom() * 4294967296));
+  seeds = ids.map(() => Math.floor(randomForGroup().course() * 4294967296));
   ledger = new Ledger();
   round = 0;
   fresh();
@@ -1249,10 +1266,10 @@ function countdown(reset = true) {
 function finish() {
   drive = undefined;
   const raw = outcome(d(), g);
-  if (testSite && forceTie && n > 1) {
+  if (testSite && fill && forceTie && n > 1) {
     for (const row of raw) {
+      row.rawOrder = row.order;
       row.order = [0];
-      row.metric += " (test tie)";
     }
   }
   gold = new GoldenGrain(raw, !!d().format, goldRng);
@@ -1580,7 +1597,7 @@ function loop(now: number) {
             ? humans.map((i) => tracks[i])
             : tracks
           : undefined,
-        debug,
+        debug && (fill || n === 1),
         compact ? humans : undefined,
       );
       if (g.id === 5 && g.phase === "reveal") {
@@ -1821,8 +1838,7 @@ document.addEventListener("click", (e) => {
       document.querySelector("#motion") as HTMLInputElement
     ).checked;
     debug =
-      testSite &&
-      (document.querySelector("#debug") as HTMLInputElement).checked;
+      testSite && !!document.querySelector<HTMLInputElement>("#debug")?.checked;
     prefs.music = Number(
       dialog.querySelector<HTMLInputElement>("#music")!.value,
     );
@@ -1874,7 +1890,9 @@ document.addEventListener("click", (e) => {
         .sort((a, b) => b.v - a.v)
         .map(
           ({ v, i }) =>
-            "<p>P" +
+            "<p>" +
+            ordinal(1 + archived!.totals.filter((other) => other > v).length) +
+            " · P" +
             (i + 1) +
             " · " +
             esc(archived!.labels[i]) +
