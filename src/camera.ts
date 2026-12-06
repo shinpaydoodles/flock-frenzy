@@ -6,6 +6,7 @@ export class Camera {
   model?: PoseLandmarker;
   worker?: Worker;
   active = true;
+  controller = new AbortController();
   last = -1;
   frame = 0;
   enabled = true;
@@ -15,6 +16,7 @@ export class Camera {
     public count: number,
     public onFrame: (p: Pose[], t: number) => void,
     public fail: (s: string) => void,
+    public phone = false,
   ) {}
   async workerInit(base: string) {
     if (
@@ -52,15 +54,24 @@ export class Camera {
   }
   async start(status: (s: string) => void) {
     try {
-      status("Waiting for camera permission…");
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: "user",
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-        },
-        audio: false,
-      });
+      status(
+        this.phone
+          ? "Creating a private QR code…"
+          : "Waiting for camera permission…",
+      );
+      const stream = this.phone
+        ? await (
+            await import("./phone.ts")
+          ).receive(this.controller.signal, status, this.fail)
+        : await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: "user",
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
+            audio: false,
+          });
+      if (!stream) return;
       if (!this.active) {
         stream.getTracks().forEach((t) => t.stop());
         return;
@@ -141,6 +152,7 @@ export class Camera {
   }
   stop() {
     this.active = false;
+    this.controller.abort();
     this.cancelInit?.();
     this.worker?.terminate();
     cancelAnimationFrame(this.frame);

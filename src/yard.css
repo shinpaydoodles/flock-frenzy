@@ -292,11 +292,19 @@ body.in-yard {
 }
 .yard-sign .modes {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 7px;
   margin: 0;
 }
+.stage[hidden] {
+  display: none;
+}
 .yard-sign .modes button {
+  justify-content: center;
+  text-align: center;
+  gap: 4px;
+  font-size: clamp(15px, 1.25vw, 20px);
+  line-height: 1.05;
   padding: 7px 3px;
   min-height: 46px;
 }

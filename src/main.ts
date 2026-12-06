@@ -334,6 +334,7 @@ function choose(candidate: number) {
     change(voteReturn);
   } else render();
 }
+let phoneCamera = false;
 function stopCamera() {
   hand.stop();
   cam?.stop();
@@ -539,7 +540,12 @@ function lobby() {
     btn(
       "camera",
       icon("camera") + "Camera",
-      mode === "camera" ? "selected" : "",
+      mode === "camera" && !phoneCamera ? "selected" : "",
+    ) +
+    btn(
+      "phone",
+      "Phone camera",
+      mode === "camera" && phoneCamera ? "selected" : "",
     ) +
     "</div>" +
     '<p class="yard-format">' +
@@ -681,7 +687,9 @@ function render() {
           ? (testSite && humanSeats().length === 1
               ? "<p>Face the camera from the center of the frame.</p>"
               : "<p>Face the screen in seat order. Keep your head in your lane.</p>") +
-            '<canvas class="stage"></canvas>'
+            (phoneCamera
+              ? '<div id="pairing"><h2>Pair your phone</h2><p>Use the same Wi-Fi. Scan this code with your phone, then place it sideways near the TV.</p><img id="pair-code" alt="Phone pairing QR code"><small>PeerJS Cloud connects the devices. Video travels directly to this screen.</small></div><canvas class="stage" hidden></canvas>'
+              : '<canvas class="stage"></canvas>')
           : "<p>Each numbered seat has a touch pad and a keyboard key.</p>") +
         pads((i) =>
           isCpu(i)
@@ -692,7 +700,10 @@ function render() {
         ) +
         '<p id="status"></p>' +
         (mode === "camera"
-          ? btn("fallback", "Use touch / keys")
+          ? (phoneCamera
+              ? btn("repair", "New QR code") +
+                btn("local-camera", "Use laptop camera")
+              : "") + btn("fallback", "Use touch / keys")
           : btn("registered", "Continue", "primary")),
     );
   if (phase === "vote")
@@ -975,7 +986,18 @@ function render() {
     html += '<p class="host-help" id="host-help"></p>';
   document.body.classList.toggle("in-yard", phase === "lobby");
   if (phase === "lobby") mountYard(app, html, n, prefs.reduced);
-  else app.innerHTML = html;
+  else {
+    const pairing =
+      phase === "register" && phoneCamera
+        ? app.querySelector("#pairing")
+        : null;
+    app.innerHTML = html;
+    if (pairing && cam) app.querySelector("#pairing")?.replaceWith(pairing);
+    if (phase === "register" && phoneCamera && cam?.stream) {
+      app.querySelector("#pairing")?.remove();
+      app.querySelector("canvas.stage")?.removeAttribute("hidden");
+    }
+  }
   if (
     mode === "camera" &&
     (["ready", "register"].includes(phase) || [0, 5].includes(g.id))
@@ -1184,16 +1206,20 @@ async function setup() {
         sync();
       },
       (msg) => {
+        if (instance !== cam) return;
         camMsg = msg;
         stopCamera();
+        if (phoneCamera) document.querySelector("#pairing")?.remove();
         if (phase === "play" || phase === "count" || phase === "brief")
           pause(msg);
         else if (["register", "ready", "vote"].includes(phase)) {
           ready.fill(false);
           tracks.forEach((s) => (s.valid = false));
           sync();
+          if (phoneCamera && phase !== "register") void setup();
         }
       },
+      phoneCamera,
     );
     cam = instance;
     void instance.start((s) => {
@@ -1929,8 +1955,14 @@ document.addEventListener("click", (e) => {
       ?.focus({ preventScroll: true });
     return;
   }
-  if (a === "pads" || a === "camera") {
-    mode = a;
+  if ((a === "repair" || a === "local-camera") && phase === "register") {
+    phoneCamera = a === "repair";
+    void setup();
+    return;
+  }
+  if (a === "pads" || a === "camera" || a === "phone") {
+    phoneCamera = a === "phone";
+    mode = a === "pads" ? "pads" : "camera";
     render();
     app
       .querySelector<HTMLButtonElement>(".modes .selected")
@@ -2062,7 +2094,8 @@ document.addEventListener("click", (e) => {
   if (a === "retry") {
     fresh();
     continuing = false;
-    if (mode === "camera") change("ready");
+    if (mode === "camera" && phoneCamera && !cam) void setup();
+    else if (mode === "camera") change("ready");
     else brief();
   }
   if (a === "cal") {
@@ -2111,7 +2144,8 @@ document.addEventListener("click", (e) => {
       round++;
       if (mode === "camera") {
         fresh();
-        change("ready");
+        if (phoneCamera && !cam) void setup();
+        else change("ready");
       } else brief();
     }
   }

@@ -8,7 +8,7 @@ Flock Frenzy v1.1 is a farm arcade with adjustable 3–10-round matches for **2�
 
 ## Your first match
 
-1. Press **Play**, choose the player count, then select **Camera** or **Touch / keys**. On the public test build, the one-seat picker also lets you practice a specific game with simulated teammates.
+1. Press **Play**, choose the player count, then select **Camera**, **Phone camera**, or **Touch / keys**. On the public test build, the one-seat picker also lets you practice a specific game with simulated teammates.
 2. Open **Ready Check** for a randomized match. To play a single round, open **Game Lineup**, select a card, and choose **Play this game**. Doubles need four players and trios need six.
 3. Register in numbered seat order and elect a host. Each player casts a ballot by tapping a candidate, using their assigned key, or nodding when their candidate is highlighted. Confirm the choice a second time. A tied vote gets one runoff.
 4. Follow the prompt for your current game and role. Once everyone is ready, the host or someone at the device can select **Start round**. Play begins after the three-beat countdown.
@@ -24,7 +24,13 @@ Flock Frenzy v1.1 is a farm arcade with adjustable 3–10-round matches for **2�
 | Camera | Face the screen in numbered lanes. Rice Peck uses a head dip and lift. Flap games use a raised wing. An Egg Toss catcher steers by leaning. You can rest after completing practice. |
 | Host cursor | In menus, the elected host can extend their index and middle fingers on either hand, point at a button, and dwell for about 750 ms. Lowering the hand cancels a pending click. |
 
-Camera inference runs on the device. Open the game over HTTPS or desktop localhost and allow camera access. If capture fails, choose **Use touch / keys**. For a laptop and HDMI TV, mirror or extend the display, then use **Present to TV** or **Maximize**. The laptop supplies the camera and keyboard.
+Camera inference runs on the device. Open the game over HTTPS or desktop localhost and allow camera access. If capture fails, choose **Use touch / keys**. For a laptop and HDMI TV, mirror or extend the display, then use **Present to TV** or **Maximize**. Choose **Camera** for the laptop webcam or **Phone camera** for an external view.
+
+### Use a phone with an HDMI TV
+
+Connect both devices to the same Wi-Fi with internet access. On the laptop select **Phone camera → Ready check**. Scan the two-minute QR code with the phone’s camera, open the link in Safari or Chrome and tap **Start camera**. Allow video access. The rear lens is the default. Stand the phone sideways near the TV, keep the page visible, and line up in the laptop preview. Use **Stop camera** to end sharing. For a dropped connection use **Ready check** or **New QR code** and scan again.
+
+Share the QR link only with your group. PeerJS Cloud handles signaling and Google STUN helps discover a direct WebRTC route. Encrypted video travels between the browsers. Tracking runs on the laptop and the phone requests no microphone. A guest network that isolates devices may block pairing. Choose **Use laptop camera** or switch to touch if needed.
 
 ## Match formats and scoring
 
