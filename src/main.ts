@@ -649,6 +649,34 @@ function heading(tag: string, title: string, control = "") {
     "</div>"
   );
 }
+// Size the video inside the space left by the real controls and player labels.
+const stageSizer = new ResizeObserver(([entry]) => {
+  const arena = entry.target.parentElement;
+  if (arena && entry.contentRect.height > 0)
+    arena.style.setProperty("--slot-height", entry.contentRect.height + "px");
+});
+function layoutStage() {
+  stageSizer.disconnect();
+  const stage = app.querySelector<HTMLCanvasElement>(
+    ".arena.play canvas, .arena .camera-stage",
+  );
+  if (!stage) return;
+  const arena = stage.parentElement!;
+  if (!arena.classList.contains("play")) {
+    const controls = document.createElement("div");
+    controls.className = "camera-controls";
+    for (const child of Array.from(arena.children)) {
+      if (child !== stage && !child.classList.contains("pads"))
+        controls.append(child);
+    }
+    arena.prepend(controls);
+  }
+  const slot = document.createElement("div");
+  slot.className = "stage-slot";
+  stage.before(slot);
+  slot.append(stage);
+  stageSizer.observe(slot);
+}
 function render() {
   document.querySelector("#announcement")!.textContent =
     phase === "result"
@@ -1008,16 +1036,9 @@ function render() {
     const c = app.querySelector("canvas");
     if (c) {
       c.classList.add("camera-stage");
-      c.parentElement!.style.setProperty(
-        "--frame-width",
-        320 + humanSeats().length * 145 + "px",
-      );
-      c.parentElement!.style.setProperty(
-        "--frame-height",
-        42 + humanSeats().length * 4 + "svh",
-      );
     }
   }
+  layoutStage();
   sync();
   const h = phase === "lobby" ? null : app.querySelector("h1");
   if (h) {
@@ -1621,7 +1642,7 @@ function loop(now: number) {
   const c = app.querySelector<HTMLCanvasElement>("canvas");
   if (c) {
     if (c.classList.contains("camera-stage") && cam?.video.videoWidth) {
-      c.parentElement!.style.setProperty(
+      c.closest<HTMLElement>(".arena")!.style.setProperty(
         "--camera-ratio",
         String(cam.video.videoWidth / cam.video.videoHeight),
       );
