@@ -235,12 +235,13 @@ let keyTest = false,
   peakKeys = 0;
 let pulseAt: number[] = [];
 let owners = new Map<number, string>();
-function release() {
+function release(keepCamera = false) {
   owners.clear();
   pulseAt = [];
   g.seats.forEach((s) => {
     s.held = false;
   });
+  if (keepCamera) return;
   tracks.forEach((s) => {
     s.armed = false;
     s.wing = false;
@@ -417,6 +418,7 @@ function details(i: number) {
   );
 }
 function change(p: string) {
+  const goingLive = phase === "count" && p === "play" && mode === "camera";
   phaseAt = performance.now();
   if (!["ready", "brief", "paused", "result", "final"].includes(p)) hand.stop();
   else hand.hide(true);
@@ -426,7 +428,8 @@ function change(p: string) {
       s.requiredSince = -1;
     });
   mixer.scene(p, d().id === "barnyard-band");
-  release();
+  // Countdown frames already establish neutral. Preserve held gestures at GO too.
+  release(goingLive);
   acc = 0;
   photo = undefined;
   photoAt = -1;

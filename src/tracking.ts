@@ -34,6 +34,8 @@ export function newTrack() {
     practiceNeutral: false,
     armed: false,
     wing: false,
+    raisedWrist: -1,
+    wristSeen: -1,
     last: -9,
     valid: false,
     pose: -1,
@@ -133,20 +135,22 @@ export function track(
       }
       return;
     }
+    const spread =
+      [11, 12, 15, 16].every(visible) &&
+      Math.abs(p[15].y - p[11].y) < wide * 0.3 &&
+      Math.abs(p[16].y - p[12].y) < wide * 0.3 &&
+      Math.abs(p[15].x - p[16].x) > wide * 1.65;
     s.pose =
       (s.y - s.ny) / s.dip > 0.65
         ? 4
-        : up(left) && up(right)
-          ? 0
-          : up(left) && !up(right)
-            ? 1
-            : up(right) && !up(left)
-              ? 2
-              : [11, 12, 15, 16].every(visible) &&
-                  Math.abs(p[15].y - p[11].y) < wide * 0.3 &&
-                  Math.abs(p[16].y - p[12].y) < wide * 0.3 &&
-                  Math.abs(p[15].x - p[16].x) > wide * 1.65
-                ? 3
+        : spread
+          ? 3
+          : up(left) && up(right)
+            ? 0
+            : up(left)
+              ? 1
+              : up(right)
+                ? 2
                 : -1;
     const requiredArm = (j: number) => visible(j) && visible(j + 4);
     const missingArm =
@@ -171,8 +175,9 @@ export function track(
         if (dy < wide * 0.16) s.practiceNeutral = true;
         s.status = "Dip and lift";
         if (s.practiceNeutral && dy > wide * 0.24) {
+          // Use the demonstrated range, including dips smaller than the initial estimate.
+          s.dip = Math.max(wide * 0.25, dy, s.practiceStarted ? s.dip : 0);
           s.practiceStarted = true;
-          s.dip = Math.max(wide * 0.25, dy, s.dip);
         }
         if (s.practiceStarted && dy < s.dip * 0.25) s.learned.add(req);
       } else if (req === "lean") {
@@ -235,6 +240,10 @@ export function track(
         s.last = t;
       }
     }
+    if (req === "flap" && (up(left) || up(right))) {
+      s.raisedWrist = (up(left) ? left : right) + 4;
+      s.wristSeen = t;
+    }
     if (req === "flap" && !s.wing && (up(left) || up(right))) {
       s.wing = true;
       if (t - s.last >= T.pulseGap) {
@@ -242,6 +251,8 @@ export function track(
         s.last = t;
       }
     } else if (s.wing && !up(left) && !up(right)) {
+      // A single missed wrist detection is not a downstroke.
+      if (!visible(s.raisedWrist) && t - s.wristSeen < T.pulseGap) return;
       s.wing = false;
       emit(i, "up", s.lean, s.depth, s.pose, oldX, oldY);
     }
