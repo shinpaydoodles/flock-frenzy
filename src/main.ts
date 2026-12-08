@@ -694,6 +694,25 @@ function render() {
     "lobby",
     "lineup",
   ].includes(phase);
+  const backButton = document.querySelector<HTMLButtonElement>("#nav-back")!;
+  backButton.hidden = !["lobby", "vote", "brief", "count", "play"].includes(
+    phase,
+  );
+  backButton.title =
+    phase === "lobby"
+      ? "Back to title"
+      : ["count", "play"].includes(phase)
+        ? "Back to pause menu"
+        : phase === "brief"
+          ? "Back to ready check"
+          : "Leave host voting";
+  document.querySelector<HTMLButtonElement>("#quit")!.hidden = [
+    "intro",
+    "lobby",
+    "lineup",
+    "paused",
+    "final",
+  ].includes(phase);
   if (phase === "intro") html = opening;
   if (phase === "lineup")
     html = panel(
@@ -863,7 +882,7 @@ function render() {
         ) +
         btn("cal", "Ready check") +
         (mode === "camera" ? btn("fallback", "Restart in touch / keys") : "") +
-        btn("exit", "Change setup") +
+        btn("exit", "Quit match", "quit-action") +
         "</div>",
     );
   if (phase === "gold" && gold?.contest) {
@@ -1404,7 +1423,23 @@ function pause(msg = "The clock and all actions are paused.") {
   reason = msg;
   change("paused");
 }
+function confirmQuit() {
+  pause();
+  if (phase === "gold") goldFreeze ??= performance.now();
+  modal(
+    "Quit match?",
+    "<p>Return to the lobby? Unfinished match progress will be lost. Completed match scores are saved for this session.</p>" +
+      '<div class="actions">' +
+      btn("close", "Stay", "primary") +
+      btn("leave", "Quit to lobby", "quit-action") +
+      "</div>",
+  );
+}
 function leave() {
+  registrationReturn = "ready";
+  continuing = false;
+  gold = undefined;
+  goldFreeze = undefined;
   drive = undefined;
   stopCamera();
   standalone = null;
@@ -1839,6 +1874,27 @@ document.addEventListener("click", (e) => {
   }
   if (phase === "intro") return;
   if (!b.hasAttribute("data-seat")) sound(215, 0.035, "triangle");
+  if (a === "quit" || a === "exit") {
+    confirmQuit();
+    return;
+  }
+  if (a === "back") {
+    if (phase === "lobby") {
+      change("intro");
+      titleActions();
+    } else if (phase === "vote") {
+      if (voteReturn === "paused") change("paused");
+      else if (resuming || (round > 0 && ids.length)) confirmQuit();
+      else if (standalone !== null) {
+        leave();
+        change("lineup");
+      } else leave();
+    } else if (phase === "brief") {
+      fresh();
+      change("ready");
+    } else pause();
+    return;
+  }
   if (b.id === "lineup") {
     change("lineup");
     return;
@@ -2138,14 +2194,10 @@ document.addEventListener("click", (e) => {
     void setup();
   }
   if (a === "lobby") {
-    if (resuming)
-      modal(
-        "Leave this match?",
-        btn("leave", "Leave match") + btn("close", "Stay"),
-      );
-    else if (phase === "ready" && standalone !== null) {
-      stopCamera();
-      standalone = null;
+    if (phase !== "final" && (resuming || (round > 0 && ids.length)))
+      confirmQuit();
+    else if (phase !== "final" && standalone !== null) {
+      leave();
       change("lineup");
     } else {
       registrationReturn = "ready";
@@ -2153,11 +2205,6 @@ document.addEventListener("click", (e) => {
       leave();
     }
   }
-  if (a === "exit")
-    modal(
-      "Leave this match?",
-      btn("leave", "Leave match") + btn("close", "Stay"),
-    );
   if (a === "leave") {
     dialog.close();
     leave();

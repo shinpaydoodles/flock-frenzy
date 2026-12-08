@@ -486,3 +486,28 @@ body.in-yard {
     grid-column: 2;
   }
 }
+
+#quit,
+.quit-action {
+  background: #ffdfcd;
+  color: #783420;
+  border-color: #783420;
+  font-weight: 700;
+}
+.tools :is(#nav-back, #quit) {
+  min-height: 44px;
+  padding-inline: 12px;
+}
+@media (max-width: 600px) {
+  .tools :is(#nav-back, #quit) {
+    padding-inline: 6px;
+  }
+  header:has(#nav-back:not([hidden])) .brand {
+    display: none;
+  }
+  header:has(#nav-back:not([hidden])) .tools {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+}
